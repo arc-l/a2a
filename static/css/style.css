@@ -370,9 +370,11 @@ figcaption {
 /* Acceptance announcement under the title */
 .news {
   color: #c8102e;
-  font-size: 1.15rem;
+  font-size: 1.6rem;
+  line-height: 1.45;
   font-weight: 600;
   text-align: center;
-  margin: -14px 0 24px;
+  margin: -10px 0 26px;
 }
-.news strong { font-weight: 700; }
+.news strong { color: #c8102e; font-weight: 700; }
+@media (max-width: 640px) { .news { font-size: 1.2rem; } }
