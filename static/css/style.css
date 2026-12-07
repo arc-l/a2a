@@ -366,3 +366,13 @@ figcaption {
   .nav-cta { display: inline-block; margin-top: 8px; }
   .nav-toggle:checked ~ .nav-links { max-height: 380px; }
 }
+
+/* Acceptance announcement under the title */
+.news {
+  color: #c8102e;
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-align: center;
+  margin: -14px 0 24px;
+}
+.news strong { font-weight: 700; }
