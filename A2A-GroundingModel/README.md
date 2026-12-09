@@ -1,7 +1,8 @@
 # A2A-GroundingModel
 
-Fine-tuned grounding weights for Affordance2Action, implemented with
-[SAM3-I](https://github.com/debby-0527/SAM3-I).
+Fine-tuned grounding weights for Affordance2Action, built on the
+[SAM3-I](https://github.com/debby-0527/SAM3-I) codebase with added
+text-conditioned visual prompts.
 
 [Download from the Rutgers Box `model/` folder](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435640657467).
 
@@ -28,7 +29,7 @@ SHA256 for `A2A-GroundingModel.pt`:
 
 ## Loading compatibility
 
-`A2A-GroundingModel` is the release name; SAM3-I names the underlying implementation.
+`A2A-GroundingModel` is the release name; the model is built on the SAM3-I codebase.
 Its legacy `inst_stage=1_2` loader checks the checkpoint filename. For that route,
 create a local alias and pass the alias to the upstream loader:
 

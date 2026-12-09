@@ -42,7 +42,7 @@ real-time grounding model (**A2A-GroundingModel**) and a manipulation policy (**
 |---|---|---|
 | **A2A-AffordGen** | Agent-assisted annotation pipeline | ✅ [Released](./A2A-AffordGen) |
 | **A2A-Bench** | Scene-level, task-conditioned, one-to-many affordance benchmark | [Training pool released](./A2A-Bench#download); evaluation data pending |
-| **A2A-GroundingModel** | Task-conditioned part grounding, implemented with SAM3-I | [Weights and model notes](./A2A-GroundingModel); code integration pending |
+| **A2A-GroundingModel** | Task-conditioned part grounding, built on the SAM3-I codebase with added text-conditioned visual prompts | [Weights and model notes](./A2A-GroundingModel); code integration pending |
 | **A2A-Policy** | Manipulation policy guided by affordance priors | [LIBERO simulation checkpoint](./A2A-Policy); real-robot policy pending |
 
 ## Downloads
