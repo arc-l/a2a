@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description"
+        content="Affordance2Action (A2A): Task-Conditioned Scene-level Affordance Grounding for Real-Time Manipulation.">
+  <meta property="og:title" content="Affordance2Action (A2A)">
+  <meta property="og:description"
+        content="A benchmark-centered framework for scene-level, task-conditioned part grounding.">
+  <meta property="og:image" content="static/images/A2A-teaser.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Affordance2Action (A2A)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Source+Serif+4:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body class="paper-grid">
+
+  <!-- ===== Top navigation ===== -->
+  <nav class="topnav">
+    <div class="nav-inner">
+      <a class="nav-brand" href="#top">A2A</a>
+      <input type="checkbox" id="nav-toggle" class="nav-toggle">
+      <label for="nav-toggle" class="nav-burger" aria-label="Menu">&#9776;</label>
+      <ul class="nav-links">
+        <li><a href="#abstract">Abstract</a></li>
+        <li><a href="#contributions">Contributions</a></li>
+        <li><a href="#method">Method</a></li>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#bibtex">BibTeX</a></li>
+        <li><a href="https://github.com/arc-l/a2a" class="nav-cta">Code</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- ===== Hero / Title ===== -->
+  <header class="hero" id="top">
+    <div class="container">
+      <h1 class="title">Affordance2Action&nbsp;(A2A)</h1>
+      <h2 class="subtitle">Task-Conditioned Scene-level Affordance Grounding<br>for Real-Time Manipulation</h2>
+      <p class="news">
+        &#127881; Accepted to <strong>IEEE Robotics and Automation Letters (RA-L)</strong>!<br>
+        Will be presented at <strong>ICRA 2027</strong>. See you in Korea!
+      </p>
+
+      <div class="authors">
+        <span class="author"><a href="https://litaoliu01.github.io/">Litao Liu</a><sup>1,&#42;</sup></span>
+        <span class="author"><a href="https://scholar.google.com/citations?user=J0nXM5UAAAAJ&hl=en&authuser=1">Yifan Han</a><sup>1,&#42;</sup></span>
+        <span class="author">Pengfei Yi<sup>1</sup></span>
+        <span class="author">Wenbo Yu<sup>1</sup></span>
+        <span class="author">Hanqing Wang<sup>2</sup></span>
+        <span class="author">Haoran Du<sup>1</sup></span>
+        <span class="author">Enze Yuan<sup>1</sup></span>
+        <span class="author">Zilin Yuan<sup>1</sup></span>
+        <span class="author">Ruiding Feng<sup>1</sup></span>
+        <span class="author">Michael Liu<sup>1</sup></span>
+        <span class="author">Qi Zhang<sup>3</sup></span>
+        <span class="author"><a href="https://arc-l.github.io/">Jingjin Yu</a><sup>1,&#8224;</sup></span>
+      </div>
+      <div class="affiliations">
+        <p><sup>1</sup>Department of Computer Science, Rutgers University&ndash;New Brunswick</p>
+        <p><sup>2</sup>The Hong Kong University of Science and Technology (GZ)</p>
+        <p><sup>3</sup>Shanghai AI Laboratory</p>
+        <p class="notes"><sup>&#42;</sup>Equal contribution. &nbsp; <sup>&#8224;</sup>Corresponding author.</p>
+        <p class="contact">
+          <strong>Corresponding Author:</strong>
+          Jingjin Yu (<a href="mailto:jingjin.yu@cs.rutgers.edu">jingjin.yu@cs.rutgers.edu</a>)<br>
+          <strong>Project Leaders:</strong>
+          Litao Liu (<a href="mailto:litao.liu@rutgers.edu">litao.liu@rutgers.edu</a>),
+          Yifan Han (<a href="mailto:hanyifan2024@ia.ac.cn">hanyifan2024@ia.ac.cn</a>)
+        </p>
+        <p class="internship">
+          This work was completed by Yifan Han, Pengfei Yi, and Wenbo Yu during their internship
+          at Rutgers University&ndash;New Brunswick.
+        </p>
+      </div>
+
+      <!-- ===== Paper and project links ===== -->
+      <div class="links">
+        <a class="link-btn" href="static/A2A_paper.pdf" id="paper-link">
+          <span class="icon">&#128196;</span> Paper
+        </a>
+        <a class="link-btn" href="https://arxiv.org/abs/2606.04172" id="arxiv-link">
+          <span class="icon">&#119987;</span> arXiv
+        </a>
+        <a class="link-btn" href="https://github.com/arc-l/a2a" id="code-link">
+          <span class="icon">&#128187;</span> GitHub Repo
+        </a>
+        <a class="link-btn" href="https://github.com/arc-l/a2a/tree/main/A2A-AffordGen" id="affordgen-link">
+          <span class="icon">&#128736;</span> A2A-AffordGen
+        </a>
+        <a class="link-btn" href="https://github.com/arc-l/a2a/tree/main/A2A-Bench" id="data-link">
+          <span class="icon">&#128202;</span> A2A-Bench
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== Overview video ===== -->
+  <section class="section teaser" id="overview">
+    <div class="container">
+      <figure>
+        <video class="hero-video" autoplay muted loop controls playsinline preload="metadata"
+               poster="static/images/A2A-teaser.png?v=3">
+          <source src="static/videos/A2A-overview.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+        <figcaption>
+          <strong>Overview of Affordance2Action (A2A).</strong>
+          <strong>A2A-AffordGen</strong> constructs <strong>A2A-Bench</strong> with task-conditioned
+          functional-region annotations in wild multi-object scenes. These supervise
+          <strong>A2A-GroundingModel</strong> and provide spatial priors for <strong>A2A-Policy</strong>.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===== Abstract ===== -->
+  <section class="section" id="abstract">
+    <div class="container narrow">
+      <h2 class="section-title">Abstract</h2>
+      <p class="abstract">
+        Task-conditioned manipulation grounds instructions in functional parts rather than object
+        categories. Grounding is scene-dependent and often one-to-many: tasks can target different
+        parts of an object or multiple valid regions. Existing benchmarks typically emphasize
+        grasping, object-level affordances, synthetic scenes, or one-to-one instruction-region
+        correspondence. We present <strong>Affordance2Action (A2A)</strong>, a benchmark-centered
+        framework for scene-level, task-conditioned part grounding. <strong>A2A-Bench</strong>
+        captures single- and multi-region correspondences in everyday multi-object scenes. Its
+        agent-assisted annotation pipeline, <strong>A2A-AffordGen</strong>, combines language-model
+        filtering, interactive part segmentation, instance-level mask-out refinement, task-reasoning
+        instruction generation, and human verification. The resulting supervision supports real-time
+        grounding and affordance-conditioned manipulation. Experiments demonstrate A2A's
+        effectiveness from scalable affordance annotation to real-time grounding and robotic
+        manipulation, improving localization accuracy and downstream policy success.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== Contributions ===== -->
+  <section class="section alt" id="contributions">
+    <div class="container">
+      <h2 class="section-title">Contributions</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>A2A-Bench</h3>
+          <p>A scene-level benchmark linking task instructions to one or multiple functional
+          regions.</p>
+        </div>
+        <div class="card">
+          <h3>A2A-AffordGen</h3>
+          <p>A pipeline for lower-cost labeling through filtering, interactive segmentation,
+          mask-out refinement, instruction generation, and verification.</p>
+        </div>
+        <div class="card">
+          <h3>A2A-GroundingModel &amp; A2A-Policy</h3>
+          <p>Real-time part grounding and manipulation models that turn benchmark supervision into
+          spatial action priors.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Method ===== -->
+  <section class="section" id="method">
+    <div class="container">
+      <h2 class="section-title">A2A-AffordGen: Agent-Assisted Annotation</h2>
+      <figure class="soft">
+        <img src="static/images/A2A-AffordGen.png?v=3" alt="A2A-AffordGen annotation pipeline">
+        <figcaption>
+          <strong>SAG (left)</strong> predicts {+,&minus;} clicks from an ORPS prompt and current mask
+          for frozen SAM3. <strong>MAG (right)</strong> triages SAM3 text-prompted masks, refines
+          low-confidence instances with SAG, and reassembles scene-level multi-instance, multi-part
+          annotations for A2A&ndash;TRPS.
+        </figcaption>
+      </figure>
+
+      <div class="video-grid two">
+        <figure>
+          <video controls autoplay muted loop playsinline preload="metadata">
+            <source src="static/videos/A2A-affordgen-refine-sam3.mp4" type="video/mp4">
+          </video>
+          <figcaption>Refining a SAM3 mask into precise affordance regions.</figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay muted loop playsinline preload="metadata">
+            <source src="static/videos/A2A-affordgen-from-scratch.mp4" type="video/mp4">
+          </video>
+          <figcaption>Annotating multiple masks from scratch in a multi-object scene.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="container">
+      <h2 class="section-title">A2A-GroundingModel: Real-Time Affordance Grounding</h2>
+      <figure>
+        <img src="static/images/A2A-groundingmodel.png?v=4" alt="A2A grounding model architecture">
+        <figcaption>
+          <strong>A2A-GroundingModel and A2A-Policy.</strong> Lightweight adapters and
+          text-conditioned visual prompts adapt frozen SAM3 for affordance grounding. Explicit mask
+          highlighting or implicit feature injection transfers this prior to manipulation.
+        </figcaption>
+      </figure>
+
+      <p class="grid-lead">Real-time task-conditioned affordance grounding from natural-language instructions.</p>
+      <div class="video-grid three">
+        <figure>
+          <video controls autoplay muted loop playsinline preload="metadata">
+            <source src="static/videos/A2A-grounding-hold-the-mug.mp4" type="video/mp4">
+          </video>
+          <figcaption>&ldquo;Hold the mug&rdquo;</figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay muted loop playsinline preload="metadata">
+            <source src="static/videos/A2A-grounding-open-the-bottle.mp4" type="video/mp4">
+          </video>
+          <figcaption>&ldquo;Open the bottle&rdquo; &rarr; &ldquo;Hold the knife&rdquo; <em>(instruction switch)</em></figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay muted loop playsinline preload="metadata">
+            <source src="static/videos/A2A-grounding-seat-on-the-chair.mp4" type="video/mp4">
+          </video>
+          <figcaption>&ldquo;Sit on the chair&rdquo;</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== A2A-Policy ===== -->
+  <section class="section" id="policy">
+    <div class="container narrow">
+      <h2 class="section-title">A2A-Policy: Affordance-Guided Manipulation</h2>
+      <p class="abstract">
+        <strong>A2A-Policy</strong> uses the masks predicted by the frozen A2A-GroundingModel as
+        priors for a diffusion policy with action chunking, in two variants. <strong>Explicit mask
+        highlighting</strong> blends the highest-confidence region into the RGB frame as a colored
+        overlay. <strong>Implicit feature injection</strong> uses A2A-GroundingModel as the
+        visual-text encoder and pools its features inside the thresholded top-1 region. In both
+        variants, the grounding model runs on every frame with the task instruction as its only
+        prompt, so the prior follows object and camera motion without part names, clicks, or
+        reference masks at deployment.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== Real-world results ===== -->
+  <section class="section alt" id="results">
+    <div class="container">
+      <h2 class="section-title">Real-World Manipulation</h2>
+      <p class="center-note">A2A-Policy deployed on an AgileX Piper arm across four tabletop tasks.</p>
+      <div class="demo-grid">
+        <figure>
+          <video controls autoplay muted loop playsinline preload="metadata"
+                 poster="static/images/A2A-realworld-demos-microwave.png?v=3">
+            <source src="static/videos/A2A-policy-open-microwave.mp4" type="video/mp4">
+          </video>
+          <figcaption>Open the microwave</figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay muted loop playsinline preload="metadata"
+                 poster="static/images/A2A-realworld-demos-cube.png?v=3">
+            <source src="static/videos/A2A-policy-stack-cube.mp4" type="video/mp4">
+          </video>
+          <figcaption>Stack the blue cube on the wooden cube</figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay muted loop playsinline preload="metadata"
+                 poster="static/images/A2A-realworld-demos-phone.png?v=3">
+            <source src="static/videos/A2A-policy-place-phone.mp4" type="video/mp4">
+          </video>
+          <figcaption>Place the phone on its stand</figcaption>
+        </figure>
+        <figure>
+          <video controls autoplay muted loop playsinline preload="metadata"
+                 poster="static/images/A2A-realworld-demos-cup.png?v=3">
+            <source src="static/videos/A2A-policy-place-cup.mp4" type="video/mp4">
+          </video>
+          <figcaption>Place the cup on the mat</figcaption>
+        </figure>
+      </div>
+
+      <p class="grid-lead">Start&ndash;to&ndash;end rollouts comparing A2A-Implicit, A2A-Explicit, and UAD-DP on each task.</p>
+      <div class="demo-grid">
+        <figure><img src="static/images/A2A-realworld-demos-microwave.png?v=3" alt="Open the microwave &ndash; rollout comparison"></figure>
+        <figure><img src="static/images/A2A-realworld-demos-cube.png?v=3" alt="Stack the blue cube &ndash; rollout comparison"></figure>
+        <figure><img src="static/images/A2A-realworld-demos-phone.png?v=3" alt="Place the phone on its stand &ndash; rollout comparison"></figure>
+        <figure><img src="static/images/A2A-realworld-demos-cup.png?v=3" alt="Place the cup on the mat &ndash; rollout comparison"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Comparison with Baselines</h2>
+      <figure>
+        <img src="static/images/Comparison.png?v=4" alt="Task-conditioned masks on A2A-Bench: ground truth, A2A-GroundingModel, and UAD">
+        <figcaption>
+          Task-conditioned masks on A2A-Bench. Columns show the image and task, the ground truth,
+          A2A-GroundingModel, and UAD.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===== BibTeX ===== -->
+  <section class="section" id="bibtex">
+    <div class="container narrow">
+      <h2 class="section-title">BibTeX</h2>
+      <pre class="bibtex"><code>@article{liu2026a2a,
+  title   = {Affordance2Action: Task-Conditioned Scene-level Affordance
+             Grounding for Real-Time Manipulation},
+  author  = {Liu, Litao and Han, Yifan and Yi, Pengfei and Yu, Wenbo and
+             Wang, Hanqing and Du, Haoran and Yuan, Enze and Yuan, Zilin and
+             Feng, Ruiding and Liu, Michael and Zhang, Qi and Yu, Jingjin},
+  journal = {IEEE Robotics and Automation Letters},
+  year    = {2026}
+}</code></pre>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <p>
+        Page template adapted from the
+        <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> academic project page.
+        Source available under
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+      </p>
+    </div>
+  </footer>
+
+</body>
+</html>

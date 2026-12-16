@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# Data, models, runs — host these externally, never commit
+data/
+models/
+runs/
+output*/
+*.pt
+*.pth
+*.safetensors
+*.jsonl
+*.zarr/
+
+# Cloned third-party deps (never commit others' code)
+/sam3/
+/third_party/SimpleClick/
+
+# Logs / scratch
+*.log
+/tmp/
