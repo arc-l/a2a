@@ -250,6 +250,21 @@ def load_val_descriptions(val_jsonl: str) -> dict:
 
 
 # ── VLM inference ─────────────────────────────────────────────────────────────
+def merge_lora_for_inference(model):
+    """Disable TF32 and CUDA autocast during LoRA merge, restoring the caller.
+
+    SAM3's model_builder enables TF32 at import time. A float32 LoRA B@A merge
+    must not change merely because SAM3 was imported before the VLM.
+    """
+    previous_tf32 = torch.backends.cuda.matmul.allow_tf32
+    try:
+        torch.backends.cuda.matmul.allow_tf32 = False
+        with torch.autocast(device_type="cuda", enabled=False):
+            return model.merge_and_unload()
+    finally:
+        torch.backends.cuda.matmul.allow_tf32 = previous_tf32
+
+
 def build_vlm(ckpt: str, device: str):
     from transformers import AutoProcessor, AutoModelForImageTextToText
 
@@ -306,7 +321,7 @@ def build_vlm(ckpt: str, device: str):
         # ----------------------------------------------------------------
 
         # Merge adapter into base for inference-time speed; do not call save.
-        model = model.merge_and_unload()
+        model = merge_lora_for_inference(model)
         model.eval()
         return model, processor
 
