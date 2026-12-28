@@ -5,10 +5,10 @@
   <a href="https://arc-l.github.io/a2a/"><img src="https://img.shields.io/badge/Project-Page-1e3a8a"></a>
   <img src="https://img.shields.io/badge/Code-Partial%20Release-f97316">
   <a href="https://arxiv.org/abs/2606.04172"><img src="https://img.shields.io/badge/arXiv-2606.04172-b31b1b"></a>
-  <img src="https://img.shields.io/badge/RA--L-Accepted-16a34a">
+  <a href="https://doi.org/10.1109/LRA.2026.3764850"><img src="https://img.shields.io/badge/RA--L-Accepted-16a34a"></a>
 </p>
 
-<p align="center">🎉 Accepted to <b>IEEE Robotics and Automation Letters (RA-L)</b>! Will be presented at <b>ICRA 2027</b>.</p>
+<p align="center">🎉 Accepted to <a href="https://doi.org/10.1109/LRA.2026.3764850"><b>IEEE Robotics and Automation Letters (RA-L)</b></a>! Will be presented at <b>ICRA 2027</b>.</p>
 
 ---
 
@@ -82,6 +82,7 @@ image-level train/validation disjointness or assign a new license to upstream as
              Du, Haoran and Yuan, Enze and Yuan, Zilin and Feng, Ruiding and Liu, Michael and
              Zhang, Qi and Yu, Jingjin},
   journal = {IEEE Robotics and Automation Letters},
-  year    = {2026}
+  year    = {2026},
+  doi     = {10.1109/LRA.2026.3764850}
 }
 ```
