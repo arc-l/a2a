@@ -17,10 +17,9 @@
 > **A2A-AffordGen** — our agent-assisted annotation pipeline — is now available in
 > [`A2A-AffordGen/`](./A2A-AffordGen). **Training data and model weights are available on
 > [Rutgers Box](https://rutgers.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p)**:
-> the grounding training pool, AffordGen training records, **A2A-GroundingModel**, and a
-> **LIBERO-Object policy checkpoint**. Validation/test annotations and the full
-> grounding/policy training and inference integration remain pending. See the component
-> cards below for the exact scope of this release.
+> the grounding training pool, AffordGen training records, and **A2A-GroundingModel**.
+> A2A-Policy is released as training and evaluation code only. See the component cards
+> below for the exact scope of this release.
 
 ---
 
@@ -45,8 +44,8 @@ real-time grounding model (**A2A-GroundingModel**) and a manipulation policy (**
 |---|---|---|
 | **A2A-AffordGen** | Agent-assisted annotation pipeline | [Code](./A2A-AffordGen) |
 | **A2A-Bench** | Scene-level, task-conditioned, one-to-many affordance benchmark | [Training data](./A2A-Bench#download) |
-| **A2A-GroundingModel** | Task-conditioned part grounding, built on the SAM3-I codebase with added text-conditioned visual prompts | [Weights](./A2A-GroundingModel) |
-| **A2A-Policy** | Manipulation policy guided by affordance priors | [Model notes](./A2A-Policy) |
+| **A2A-GroundingModel** | Task-conditioned part grounding with adapters and text-conditioned visual prompts in frozen SAM3 | [Code and weights](./A2A-GroundingModel) |
+| **A2A-Policy** | Manipulation policy guided by affordance priors | [Code](./A2A-Policy) |
 
 ## Downloads
 
@@ -54,7 +53,7 @@ real-time grounding model (**A2A-GroundingModel**) and a manipulation policy (**
 (approximately 37.4 GB total).
 
 - [Training data — `data/train/`](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543): all 16 training ZIPs and extraction instructions.
-- [Model weights — `model/`](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435640657467): grounding and policy weights, configurations, and compatibility notes.
+- [Model weights — `model/`](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435640657467): A2A-GroundingModel weights, configuration, and notes.
 
 Each folder includes its own `SHA256SUMS` and `verify-downloads.ps1`; run checksum
 verification from the folder containing those downloaded files.
@@ -63,13 +62,12 @@ verification from the folder containing those downloaded files.
 |---|---|
 | `data/train/A2A-Training-assets-001-of-015.zip` through `015-of-015.zip`, plus `data/train/A2A-Training-metadata.zip` | 43,179 grounding training records and 149,134 AffordGen training records; 174,497 shared image/mask assets |
 | `model/A2A-GroundingModel.pt` | Fine-tuned grounding weights, with optimizer state removed |
-| `model/a2a_policy_libero_masked_tokens.pt` | LIBERO-Object policy checkpoint (observation mode `masked_tokens`), with configuration and action normalization |
 | `data/train/README.txt`, `model/MODELS_README.txt`, per-folder `SHA256SUMS` | Extraction instructions, model notes, and file checksums |
 
 Extract all 16 training ZIPs into the same directory; follow the
 [training-data instructions](./A2A-Bench#download) to resolve the shared asset paths.
-The released policy is a LIBERO simulation checkpoint. It is not the real-robot (Piper)
-policy and is not packaged to reproduce the policy experiments in the paper.
+No policy weights are released; train A2A-Policy with the code in
+[`A2A-Policy/`](./A2A-Policy).
 Source dataset splits and third-party terms are retained; this release does not certify
 image-level train/validation disjointness or assign a new license to upstream assets.
 
