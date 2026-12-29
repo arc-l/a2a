@@ -1,0 +1,18 @@
+# @package _global_
+# Stage II: task route (TRPS task instructions), initialised from the stage-I checkpoint.
+# The bridge adapter is copied from the O-adapter and the T-adapter starts at zero
+# (SAM3-I's stage 1-1 -> 1-2 initialisation). Schedule = SAM3-I's stage 1-2 defaults.
+defaults:
+  - a2a_base
+  - _self_
+
+paths:
+  init_checkpoint: ???   # stage-I checkpoint, e.g. outputs/a2a_grounding/stage1_orps/checkpoints/checkpoint.pt
+scratch:
+  run_name: stage2_trps
+  inst_stage: "1_2"
+  migrate_oracle_to_task: true
+  lr_scale: 12.8
+  scheduler_warmup: 3
+  scheduler_cooldown: 3
+  max_epochs: 8

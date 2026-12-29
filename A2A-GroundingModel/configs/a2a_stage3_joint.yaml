@@ -1,0 +1,22 @@
+# @package _global_
+# Stage III: both routes on paired ORPS/TRPS queries with the bidirectional KL
+# consistency term and the oracle-task disagreement-weighted mask term.
+# The released checkpoint records inst_stage=3, 6 epochs and an optimizer state
+# consistent with lr_scale=3.2, warmup=1, cooldown=1, timescale=3 (see README).
+defaults:
+  - a2a_base
+  - _self_
+
+paths:
+  init_checkpoint: ???   # stage-II checkpoint
+scratch:
+  run_name: stage3_joint
+  inst_stage: "3"
+  lr_scale: 3.2
+  scheduler_warmup: 1
+  scheduler_cooldown: 1
+  max_epochs: 6
+  use_kl_loss: True
+  use_enhanced_seg_loss: True
+  kl_loss_weight: 0.001
+  enhanced_seg_loss_weight: 1.0

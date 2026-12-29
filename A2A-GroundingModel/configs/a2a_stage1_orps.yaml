@@ -1,0 +1,16 @@
+# @package _global_
+# Stage I: oracle route (ORPS part descriptions -> masks), initialised from base SAM3.
+# Learning-rate schedule and epoch count are SAM3-I's stage 1-1 defaults.
+defaults:
+  - a2a_base
+  - _self_
+
+paths:
+  sam3_checkpoint: ???   # path to facebook/sam3 sam3.pt
+scratch:
+  run_name: stage1_orps
+  inst_stage: "1_1"
+  lr_scale: 12.8
+  scheduler_warmup: 3
+  scheduler_cooldown: 3
+  max_epochs: 8

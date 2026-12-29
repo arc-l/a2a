@@ -1,0 +1,312 @@
+# @package _global_
+# ============================================================================
+# A2A-GroundingModel training: shared configuration.
+#
+# This follows SAM3-I's sam3/sam3/train/configs/sam3i/base.yaml (pinned commit,
+# see third_party/README.md), with three changes:
+#   * one training dataset: the A2A-Bench training pool converted by
+#     scripts/prepare_training_data.py (COCO-style JSON),
+#   * the model is a2a_grounding.model.build_a2a_grounding_model
+#     (A2A-GroundingModel: SAM3-I adapters + text-conditioned visual prompts
+#     + pixel-decoder adapters),
+#   * no validation loop (evaluate checkpoints with scripts/evaluate.py).
+# Stage files (a2a_stage{1,2,3}_*.yaml) override the stage-specific values.
+# Override any value from the command line, e.g.
+#   python scripts/train.py -c a2a_stage3_joint paths.train_json=... paths.image_root=...
+# ============================================================================
+
+paths:
+  # COCO-style JSON written by scripts/prepare_training_data.py
+  train_json: ./data/a2a_train/a2a_grounding_train.json
+  # Folder that `file_name` in train_json is relative to (the extracted A2A-Bench training pool)
+  image_root: ./data/A2A-Bench-training-pool
+  experiment_log_dir: ./outputs/a2a_grounding/${scratch.run_name}
+  # BPE vocabulary shipped with SAM3-I (sam3/assets/bpe_simple_vocab_16e6.txt.gz); null = SAM3-I default
+  bpe_path: null
+  # Base SAM3 weights (facebook/sam3 sam3.pt), used by stage 1 only
+  sam3_checkpoint: null
+  # Checkpoint to start from (stage 2: stage-1 output, stage 3: stage-2 output, or the released weights)
+  init_checkpoint: null
+
+scratch:
+  run_name: default
+  inst_stage: "3"
+  migrate_oracle_to_task: false
+  enable_segmentation: True
+  d_model: 256
+  resolution: 1008
+  consistent_transform: False
+  max_ann_per_img: 200
+  train_norm_mean: [0.5, 0.5, 0.5]
+  train_norm_std: [0.5, 0.5, 0.5]
+  num_train_workers: 4
+  num_images: null           # limit the number of training images (null = all)
+  train_batch_size: 1        # per GPU
+  gradient_accumulation_steps: 1
+  max_epochs: 6
+  # learning rates: SAM3-I base values times lr_scale
+  lr_scale: 3.2
+  lr_transformer: ${times:8e-4,${scratch.lr_scale}}
+  lr_vision_backbone: ${times:2.5e-4,${scratch.lr_scale}}
+  lr_language_backbone: ${times:5e-5,${scratch.lr_scale}}
+  lrd_vision_backbone: 0.9
+  wd: 0.1
+  scheduler_timescale: 3
+  scheduler_warmup: 1
+  scheduler_cooldown: 1
+  # stage-3 consistency terms (SAM3-I Sam3LossWrapper)
+  use_kl_loss: False
+  use_enhanced_seg_loss: False
+  kl_loss_weight: 0.001
+  enhanced_seg_loss_weight: 1.0
+  hybrid_repeats: 1
+  scale_by_find_batch_size: True
+  matcher:
+    _target_: sam3.train.matcher.BinaryHungarianMatcherV2
+    focal: true
+    cost_class: 2.0
+    cost_bbox: 5.0
+    cost_giou: 2.0
+    alpha: 0.25
+    gamma: 2
+    stable: False
+  collate_fn:
+    _target_: sam3.train.data.collator.collate_fn_api
+    _partial_: true
+    repeats: ${scratch.hybrid_repeats}
+    dict_key: all
+    with_seg_masks: ${scratch.enable_segmentation}
+
+a2a_train:
+  train_transforms:
+    - _target_: sam3.train.transforms.basic_for_api.ComposeAPI
+      transforms:
+        - _target_: sam3.train.transforms.filter_query_transforms.FlexibleFilterFindGetQueries
+          query_filter:
+            _target_: sam3.train.transforms.filter_query_transforms.FilterCrowds
+        - _target_: sam3.train.transforms.point_sampling.RandomizeInputBbox
+          box_noise_std: 0.1
+          box_noise_max: 20
+        - _target_: sam3.train.transforms.segmentation.DecodeRle
+        - _target_: sam3.train.transforms.basic_for_api.RandomResizeAPI
+          sizes:
+            _target_: sam3.train.transforms.basic.get_random_resize_scales
+            size: ${scratch.resolution}
+            min_size: 480
+            rounded: false
+          max_size:
+            _target_: sam3.train.transforms.basic.get_random_resize_max_size
+            size: ${scratch.resolution}
+          square: true
+          consistent_transform: ${scratch.consistent_transform}
+        - _target_: sam3.train.transforms.basic_for_api.PadToSizeAPI
+          size: ${scratch.resolution}
+          consistent_transform: ${scratch.consistent_transform}
+        - _target_: sam3.train.transforms.basic_for_api.ToTensorAPI
+        - _target_: sam3.train.transforms.filter_query_transforms.FlexibleFilterFindGetQueries
+          query_filter:
+            _target_: sam3.train.transforms.filter_query_transforms.FilterEmptyTargets
+        - _target_: sam3.train.transforms.basic_for_api.NormalizeAPI
+          mean: ${scratch.train_norm_mean}
+          std: ${scratch.train_norm_std}
+        - _target_: sam3.train.transforms.filter_query_transforms.FlexibleFilterFindGetQueries
+          query_filter:
+            _target_: sam3.train.transforms.filter_query_transforms.FilterEmptyTargets
+    - _target_: sam3.train.transforms.filter_query_transforms.FlexibleFilterFindGetQueries
+      query_filter:
+        _target_: sam3.train.transforms.filter_query_transforms.FilterFindQueriesWithTooManyOut
+        max_num_objects: ${scratch.max_ann_per_img}
+
+  loss:
+    _target_: sam3.train.loss.sam3_loss.Sam3LossWrapper
+    matcher: ${scratch.matcher}
+    o2m_weight: 2.0
+    o2m_matcher:
+      _target_: sam3.train.matcher.BinaryOneToManyMatcher
+      alpha: 0.3
+      threshold: 0.4
+      topk: 4
+    use_o2m_matcher_on_o2m_aux: false
+    loss_fns_find:
+      - _target_: sam3.train.loss.loss_fns.Boxes
+        weight_dict:
+          loss_bbox: 5.0
+          loss_giou: 2.0
+      - _target_: sam3.train.loss.loss_fns.IABCEMdetr
+        weak_loss: False
+        weight_dict:
+          loss_ce: 20.0
+          presence_loss: 20.0
+        pos_weight: 10.0
+        alpha: 0.25
+        gamma: 2
+        use_presence: True
+        pos_focal: false
+        pad_n_queries: 200
+        pad_scale_pos: 1.0
+      - _target_: sam3.train.loss.loss_fns.Masks
+        focal_alpha: 0.25
+        focal_gamma: 2.0
+        weight_dict:
+          loss_mask: 200.0
+          loss_dice: 10.0
+        compute_aux: false
+    loss_fn_semantic_seg:
+      _target_: sam3.train.loss.loss_fns.SemanticSegCriterion
+      presence_head: True
+      presence_loss: False
+      focal: True
+      focal_alpha: 0.6
+      focal_gamma: 2.0
+      downsample: False
+      weight_dict:
+        loss_semantic_seg: 20.0
+        loss_semantic_presence: 1.0
+        loss_semantic_dice: 30.0
+    scale_by_find_batch_size: ${scratch.scale_by_find_batch_size}
+    use_kl: ${scratch.use_kl_loss}
+    use_hard: ${scratch.use_enhanced_seg_loss}
+    use_infonce: False
+    use_margin: False
+    kl_loss_weight: ${scratch.kl_loss_weight}
+    enhanced_seg_loss_weight: ${scratch.enhanced_seg_loss_weight}
+
+trainer:
+  _target_: sam3.train.trainer.Trainer
+  skip_saving_ckpts: False
+  empty_gpu_mem_cache_after_eval: True
+  skip_first_val: True
+  max_epochs: ${scratch.max_epochs}
+  accelerator: cuda
+  seed_value: 123
+  val_epoch_freq: 100000
+  mode: train_only
+  gradient_accumulation_steps: ${scratch.gradient_accumulation_steps}
+  inst_stage: ${scratch.inst_stage}
+
+  distributed:
+    backend: nccl
+    find_unused_parameters: True
+    gradient_as_bucket_view: True
+
+  loss:
+    all: ${a2a_train.loss}
+    default:
+      _target_: sam3.train.loss.sam3_loss.DummyLoss
+
+  data:
+    train:
+      _target_: sam3.train.data.torch_dataset.TorchDataset
+      dataset:
+        _target_: torch.utils.data.ConcatDataset
+        datasets:
+          - _target_: sam3.train.data.sam3_image_dataset.Sam3ImageDataset
+            limit_ids: ${scratch.num_images}
+            transforms: ${a2a_train.train_transforms}
+            load_segmentation: ${scratch.enable_segmentation}
+            max_ann_per_img: 500000
+            multiplier: 1
+            max_train_queries: 50000
+            max_val_queries: 50000
+            training: true
+            use_caching: False
+            img_folder: ${paths.image_root}
+            ann_file: ${paths.train_json}
+      shuffle: True
+      batch_size: ${scratch.train_batch_size}
+      num_workers: ${scratch.num_train_workers}
+      pin_memory: True
+      drop_last: True
+      collate_fn: ${scratch.collate_fn}
+
+  model:
+    _target_: a2a_grounding.model.build_a2a_grounding_model
+    checkpoint_path: ${paths.init_checkpoint}
+    sam3_checkpoint: ${paths.sam3_checkpoint}
+    bpe_path: ${paths.bpe_path}
+    device: cpu
+    eval_mode: false
+    inst_stage: ${scratch.inst_stage}
+    strict: true
+    migrate_oracle_to_task: ${scratch.migrate_oracle_to_task}
+    use_visual_prompt: true
+    prompt_inject: post        # reconstruction choice, see README
+    visual_act: gelu
+    layer_act: gelu
+
+  optim:
+    amp:
+      enabled: True
+      amp_dtype: bfloat16
+    optimizer:
+      _target_: torch.optim.AdamW
+    gradient_clip:
+      _target_: sam3.train.optim.optimizer.GradientClipper
+      max_norm: 0.1
+      norm_type: 2
+    param_group_modifiers:
+      - _target_: sam3.train.optim.optimizer.layer_decay_param_modifier
+        _partial_: True
+        layer_decay_value: ${scratch.lrd_vision_backbone}
+        apply_to: 'backbone.vision_backbone.trunk'
+        overrides:
+          - pattern: '*pos_embed*'
+            value: 1.0
+    options:
+      lr:
+        - scheduler:
+            _target_: sam3.train.optim.schedulers.InverseSquareRootParamScheduler
+            base_lr: ${scratch.lr_transformer}
+            timescale: ${scratch.scheduler_timescale}
+            warmup_steps: ${scratch.scheduler_warmup}
+            cooldown_steps: ${scratch.scheduler_cooldown}
+        - scheduler:
+            _target_: sam3.train.optim.schedulers.InverseSquareRootParamScheduler
+            base_lr: ${scratch.lr_vision_backbone}
+            timescale: ${scratch.scheduler_timescale}
+            warmup_steps: ${scratch.scheduler_warmup}
+            cooldown_steps: ${scratch.scheduler_cooldown}
+          param_names:
+            - 'backbone.vision_backbone.*'
+        - scheduler:
+            _target_: sam3.train.optim.schedulers.InverseSquareRootParamScheduler
+            base_lr: ${scratch.lr_language_backbone}
+            timescale: ${scratch.scheduler_timescale}
+            warmup_steps: ${scratch.scheduler_warmup}
+            cooldown_steps: ${scratch.scheduler_cooldown}
+          param_names:
+            - 'backbone.language_backbone.*'
+      weight_decay:
+        - scheduler:
+            _target_: fvcore.common.param_scheduler.ConstantParamScheduler
+            value: ${scratch.wd}
+        - scheduler:
+            _target_: fvcore.common.param_scheduler.ConstantParamScheduler
+            value: 0.0
+          param_names:
+            - '*bias*'
+          module_cls_names: ['torch.nn.LayerNorm']
+
+  checkpoint:
+    save_dir: ${launcher.experiment_log_dir}/checkpoints
+    save_freq: 1
+
+  logging:
+    tensorboard_writer:
+      _target_: sam3.train.utils.logger.make_tensorboard_logger
+      log_dir: ${launcher.experiment_log_dir}/tensorboard
+      flush_secs: 120
+      should_log: True
+    wandb_writer: null
+    log_dir: ${launcher.experiment_log_dir}/logs
+    log_freq: 10
+
+launcher:
+  num_nodes: 1
+  gpus_per_node: 1
+  experiment_log_dir: ${paths.experiment_log_dir}
+  multiprocessing_context: forkserver
+
+submitit:
+  use_cluster: False
+  port_range: [10000, 65000]

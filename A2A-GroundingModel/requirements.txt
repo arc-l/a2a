@@ -1,0 +1,22 @@
+# Install PyTorch (with CUDA) first, following https://pytorch.org.
+# SAM3-I itself is installed from a clone; see third_party/README.md.
+timm>=1.0.17
+numpy>=1.26
+einops
+tqdm
+ftfy==6.1.1
+regex
+iopath>=0.1.10
+huggingface_hub
+pillow
+pycocotools
+opencv-python
+# training (scripts/train.py)
+hydra-core==1.3.2
+omegaconf==2.3.0
+submitit
+fvcore
+tensorboard
+torchmetrics
+scipy
+decord
