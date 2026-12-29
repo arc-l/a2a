@@ -5,7 +5,14 @@ infer_affordgen.py — Multi-step AffordGen inference demo.
 Pipeline per image:
   step 0 : original image  → VLM → click → SAM3 → mask
   step k : original + green overlay of step k-1 mask → VLM → click → SAM3 → mask
-  ...until max_steps or predicted_next_iou >= stop_iou
+  ...until one of the stopping conditions of Alg. 1 in the paper holds:
+    (i)   predicted gain  (predicted next IoU - current IoU) < --delta_min:
+          stop before applying the click;
+    (ii)  predicted next IoU > --tau_iou: apply the click, then stop;
+    (iii) --max_steps clicks have been applied.
+  The returned mask is the mask after the last applied click.
+  `--stop_rule gt` instead stops on the IoU against the ground-truth mask
+  (evaluation only).
 
 Usage:
     python infer_affordgen.py \
@@ -445,8 +452,22 @@ def run_affordgen(orig_image: Image.Image, description: str,
                  gt_mask: np.ndarray | None = None,
                  init_mask: np.ndarray | None = None,
                  init_pred_iou: float | None = None,
-                 use_init_as_mask_input: bool = False):
-    """If init_mask is provided (e.g. SAM3 text-prompt mask), the VLM sees it
+                 use_init_as_mask_input: bool = False,
+                 delta_min: float | None = None,
+                 tau_iou: float | None = None,
+                 gt_early_stop: bool = True):
+    """Run the SAG click loop.
+
+    Stopping (Alg. 1 in the paper) uses only the policy's own predictions:
+    with ``delta_min`` set, the loop stops before applying a click whose
+    predicted gain (predicted next IoU minus the policy's estimate of the
+    current IoU) is below ``delta_min``; with ``tau_iou`` set, it applies the
+    click and then stops once the predicted next IoU exceeds ``tau_iou``. The
+    loop always stops after ``max_steps`` clicks. If ``gt_early_stop`` is True
+    and ``gt_mask`` is given, it additionally stops on the IoU against the
+    ground truth (``stop_iou`` / first decline), which is for evaluation only.
+
+    If init_mask is provided (e.g. SAM3 text-prompt mask), the VLM sees it
     overlayed at step 0 and the loop tries to REFINE it via clicks. init_mask
     is also recorded as a pseudo "step -1" so best-step selection can fall
     back to it if all clicks make things worse.
@@ -517,6 +538,17 @@ def run_affordgen(orig_image: Image.Image, description: str,
         if step_idx == 0 and init_mask is not None and steps and steps[0].get("step_idx") == -1:
             steps[0]["vlm_seed_score"] = parsed.get("current_iou")
 
+        # Alg. 1 (i): stop before clicking when the predicted gain is too small.
+        if delta_min is not None and parsed.get("next_iou") is not None:
+            est_current = parsed.get("current_iou")
+            if est_current is None:
+                est_current = current_iou
+            pred_gain = parsed["next_iou"] - est_current
+            if pred_gain < delta_min:
+                print(f"  -> stop: step {step_idx} predicted gain {pred_gain:.3f} "
+                      f"< delta_min {delta_min}")
+                break
+
         col, row = denormalize(parsed["x_norm"], parsed["y_norm"], W, H)
         col = max(0, min(col, W - 1))
         row = max(0, min(row, H - 1))
@@ -570,7 +602,11 @@ def run_affordgen(orig_image: Image.Image, description: str,
         # Early stop on REAL IoU (only if GT available). Without GT we run all
         # max_steps so the demo still produces a full trajectory.
         current_iou = predicted_next_iou if predicted_next_iou is not None else 0.0
-        if real_iou is not None:
+        # Alg. 1 (ii): the click has been applied; stop if the target IoU is reached.
+        if tau_iou is not None and predicted_next_iou is not None and predicted_next_iou > tau_iou:
+            print(f"  -> stop: predicted next IoU {predicted_next_iou} > tau_iou {tau_iou}")
+            break
+        if real_iou is not None and gt_early_stop:
             if real_iou >= stop_iou:
                 print(f"  -> stop: real_iou {real_iou:.4f} >= {stop_iou}")
                 break
@@ -707,6 +743,7 @@ def run_with_manifest(args, out_dir: Path, device: str, gpu_id: int):
                 stop_iou=args.stop_iou,
                 sam3_thresh=args.sam3_thresh,
                 gt_mask=gt_mask,
+                **stop_kwargs(args),
             )
             if not steps:
                 print("  [skip] no predicted mask")
@@ -807,15 +844,27 @@ def _write_summary(metric_rows, requested, skipped, out_dir):
     print("\nMetrics:")
     print(f"  evaluated_images={summary['evaluated_images']} "
           f"skipped_metric_images={summary['skipped_metric_images']}")
-    print(f"  best-step:   gIoU={summary['gIoU']:6.2f}  cIoU={summary['cIoU']:6.2f}  "
+    print(f"  best-step (oracle, picked with GT): gIoU={summary['gIoU']:6.2f}  cIoU={summary['cIoU']:6.2f}  "
           f"P@50={summary['P@50']:6.2f}  P@50-95={summary['P@50-95']:6.2f}")
     print(f"  step-0 only: gIoU={summary['step0_gIoU']:6.2f}  cIoU={summary['step0_cIoU']:6.2f}  "
           f"P@50={summary['step0_P@50']:6.2f}  P@50-95={summary['step0_P@50-95']:6.2f}   <-- pure grounding")
     print(f"  refinement_gain (best - step0 gIoU): {summary['refinement_gain']:.2f}")
-    print(f"  (ref) final:  gIoU={summary['final_gIoU']:6.2f}  cIoU={summary['final_cIoU']:6.2f}  "
+    print(f"  final (SAG output): gIoU={summary['final_gIoU']:6.2f}  cIoU={summary['final_cIoU']:6.2f}  "
           f"P@50={summary['final_P@50']:6.2f}  P@50-95={summary['final_P@50-95']:6.2f}")
     print(f"  metrics_summary -> {out_dir / 'metrics_summary.json'}")
     print(f"  metrics_per_image -> {out_dir / 'metrics_per_image.json'}")
+
+
+def stop_kwargs(args) -> dict:
+    """Stopping rule passed to run_affordgen.
+
+    predicted (default, Alg. 1 in the paper): stop on the policy's predicted
+    gain / predicted IoU, never on the ground truth. The SAG output is the
+    final mask, so the ``final_*`` metrics are the ones to report.
+    gt: stop on the IoU against the ground-truth mask (oracle stopping)."""
+    if args.stop_rule == "predicted":
+        return {"delta_min": args.delta_min, "tau_iou": args.tau_iou, "gt_early_stop": False}
+    return {"delta_min": None, "tau_iou": None, "gt_early_stop": True}
 
 
 # ── Main ───────────────────────────────────────────────────────────────────────
@@ -843,9 +892,18 @@ def main():
                     help="root containing */results.json with GT mask_path records; empty disables metrics")
     ap.add_argument("--gt_results_json", action="append", default=[],
                     help="explicit image_mask_task_prompt results.json path; can be passed multiple times")
-    ap.add_argument("--max_steps", type=int, default=16)
+    ap.add_argument("--max_steps", type=int, default=8,
+                    help="click cap T_max (the paper uses eight clicks)")
+    ap.add_argument("--stop_rule", choices=["predicted", "gt"], default="predicted",
+                    help="predicted: Alg. 1 stopping on the policy's predicted gain and IoU "
+                         "(no ground truth used). gt: stop on IoU against the ground truth "
+                         "(oracle, evaluation only)")
+    ap.add_argument("--delta_min", type=float, default=0.0,
+                    help="[predicted] stop before a click whose predicted gain is below this")
+    ap.add_argument("--tau_iou", type=float, default=0.95,
+                    help="[predicted] stop after a click whose predicted next IoU exceeds this")
     ap.add_argument("--stop_iou", type=float, default=0.97,
-                    help="stop early if REAL IoU(pred_mask, gt_mask) >= this")
+                    help="[gt] stop early if IoU(pred_mask, gt_mask) >= this")
     ap.add_argument("--sam3_thresh", type=float, default=0.49)
     ap.add_argument("--gpu", default="0")
     ap.add_argument("--seed", type=int, default=42)
@@ -956,6 +1014,7 @@ def main():
                 stop_iou=args.stop_iou,
                 sam3_thresh=args.sam3_thresh,
                 gt_mask=gt_mask,
+                **stop_kwargs(args),
             )
 
             metric_row = None
@@ -1077,12 +1136,12 @@ def main():
             json.dump(summary, f, indent=2, ensure_ascii=False)
         print("\nMetrics:")
         print(f"  evaluated_images={summary['evaluated_images']} skipped_metric_images={summary['skipped_metric_images']}")
-        print(f"  best-step:   gIoU={summary['gIoU']:6.2f}  cIoU={summary['cIoU']:6.2f}  "
+        print(f"  best-step (oracle, picked with GT): gIoU={summary['gIoU']:6.2f}  cIoU={summary['cIoU']:6.2f}  "
               f"P@50={summary['P@50']:6.2f}  P@50-95={summary['P@50-95']:6.2f}")
         print(f"  step-0 only: gIoU={summary['step0_gIoU']:6.2f}  cIoU={summary['step0_cIoU']:6.2f}  "
               f"P@50={summary['step0_P@50']:6.2f}  P@50-95={summary['step0_P@50-95']:6.2f}   <-- pure grounding")
         print(f"  refinement_gain (best - step0 gIoU): {summary['refinement_gain']:.2f}")
-        print(f"  (ref) final:  gIoU={summary['final_gIoU']:6.2f}  cIoU={summary['final_cIoU']:6.2f}  "
+        print(f"  final (SAG output): gIoU={summary['final_gIoU']:6.2f}  cIoU={summary['final_cIoU']:6.2f}  "
               f"P@50={summary['final_P@50']:6.2f}  P@50-95={summary['final_P@50-95']:6.2f}")
         print(f"  metrics_summary -> {out_dir / 'metrics_summary.json'}")
         print(f"  metrics_per_image -> {out_dir / 'metrics_per_image.json'}")

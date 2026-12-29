@@ -29,7 +29,8 @@ two models:
    part and TRPS (task reasoning) queries that state only the task.
 
 This folder contains everything needed to **(a) build the training/annotation
-data, (b) train the AffordGen annotator, and (c) evaluate it.** It does *not*
+data, (b) train the AffordGen annotator, (c) evaluate it, and (d) run
+multi-instance generation (MAG) on new scenes.** It does *not*
 ship model weights or datasets — see [Models & data](#models--data) for where to
 get those.
 
@@ -70,7 +71,10 @@ A2A-AffordGen/
 │   ├── run_infer_affordgen_lora.sh    #   wrapper for a LoRA checkpoint
 │   ├── infer_sam3_text_baseline.py   #   zero-shot SAM3+text baseline (no agent)
 │   └── run_infer_sam3_text_baseline.sh
-├── third_party/                      # how to obtain external deps (SimpleClick, sam3) — not bundled
+├── mag/                              # (4) multi-instance generation (MAG)
+│   ├── infer_mag.py                  #   SAM3 text + Grounding DINO routing around the SAG loop
+│   └── run_infer_mag.sh              #   wrapper for a manifest of scenes
+├── third_party/                      # how to obtain external deps (SimpleClick, sam3, Grounding DINO) — not bundled
 ├── requirements.txt                  # core pip deps
 └── env.full.txt                      # exact frozen environment (reference)
 ```
@@ -138,7 +142,7 @@ data/
 | **AffordGen annotator (LoRA)** | Our trained checkpoint — load with `inference/infer_affordgen.py` | [Google Drive](https://drive.google.com/drive/folders/1Sfw3K5qpygvPqQ-WrcuzXvrlYSLwtfef?usp=drive_link) |
 | **AffordGen training data** | 149,134 training records with RGB/overlay images | [Rutgers Box](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543); [extraction and path instructions](../A2A-Bench#download) |
 | **A2A-Bench training pool** | 43,179 grounding training records with images and masks; evaluation annotations pending | [Training release](../A2A-Bench#download) |
-| **A2A-GroundingModel weights** | Fine-tuned grounding checkpoint built on the SAM3-I codebase | [Download and compatibility notes](../A2A-GroundingModel) |
+| **A2A-GroundingModel weights** | Fine-tuned A2A-GroundingModel checkpoint | [Download and compatibility notes](../A2A-GroundingModel) |
 | **Qwen3.5-9B**, **Qwen3-VL-32B-Instruct** | Base models | Their official model hubs |
 
 The Box release contains `A2A-AffordGen-train/train.jsonl` with `messages` and
@@ -316,12 +320,16 @@ python train/plot_training_curve.py runs/affordgen_lora/<run>/logging.jsonl
 > [Google Drive](https://drive.google.com/drive/folders/1Sfw3K5qpygvPqQ-WrcuzXvrlYSLwtfef?usp=drive_link)
 > and point `CKPT` at the extracted `checkpoint-*` directory.
 
-Runs the trained VLM and SAM3 over the manifest, performing up to `--max_steps`
-clicks per image. When ground-truth masks are available, a run stops early once
-the IoU against the ground truth reaches `--stop_iou` or falls below its running
-peak. The script reports gIoU, cIoU, P@50 and P@50–95
-against the ground-truth masks for the best step, the first step, and the final
-step:
+Runs the trained VLM and SAM3 over the manifest, applying up to `--max_steps`
+clicks per image (eight in the paper). By default (`--stop_rule predicted`) the
+loop stops as in Alg. 1 of the paper, using only the policy's own predictions:
+before a click whose predicted gain is below `--delta_min`, or after a click
+whose predicted next IoU exceeds `--tau_iou`. The SAG output is the final mask.
+`--stop_rule gt` instead stops on the IoU against the ground truth
+(`--stop_iou`, or the first drop), which is an oracle setting. The script
+reports gIoU, cIoU, P@50 and P@50–95 against the ground-truth masks for the
+final mask (the SAG output), the first step, and the best step along the
+trajectory (picked with the ground truth, for reference):
 
 ```bash
 CKPT=runs/affordgen_lora/checkpoint-XXXX \
@@ -336,7 +344,8 @@ Or call the script directly for the full option list:
 ```bash
 python inference/infer_affordgen.py \
     --ckpt CKPT --sam3 models/sam3/sam3.pt \
-    --manifest MANIFEST --n_images 100 --max_steps 8 --stop_iou 0.97 --gpu 0
+    --manifest MANIFEST --n_images 100 --max_steps 8 \
+    --stop_rule predicted --delta_min 0.0 --tau_iou 0.95 --gpu 0
 ```
 
 ### Zero-shot SAM3 + text baseline
@@ -344,6 +353,158 @@ python inference/infer_affordgen.py \
 ```bash
 N_IMAGES=1167 bash inference/run_infer_sam3_text_baseline.sh
 ```
+
+---
+
+## 4. Multi-instance affordance generation (MAG)
+
+`inference/infer_affordgen.py` runs **single-instance generation (SAG)**: the
+click policy refines one part mask on one object crop. **MAG** extends it to
+cluttered multi-object scenes, where one ORPS prompt such as
+`handle of the nightstand` can refer to several instances. For scene `I` and
+prompt `P`, SAM3 text prompting supplies candidate masks `(m_i, s_i)` and
+Grounding DINO supplies object boxes. MAG routes every instance through one of
+three branches:
+
+1. **Direct accept** (`s_i ≥ τ`): keep the confident SAM3 mask as-is.
+2. **SAG-refine** (`s_i < τ`): use the low-confidence mask as the SAG seed
+   inside its matched Grounding DINO crop. Pixels outside the seed dilated by
+   kernel `K` are filled with neutral gray, so neighbouring objects do not
+   attract clicks.
+3. **SAG-from-scratch** (no matched mask): run SAG from an empty mask in each
+   Grounding DINO box that no SAM3 mask was matched to, including scenes where
+   SAM3 finds no mask.
+
+Refined crop masks are mapped back to scene coordinates. Each instance mask is
+kept, and their union is the multi-region annotation, so the output supports
+one-to-many supervision instead of reducing a scene to one target. MAG reuses
+the SAG click policy without retraining; `mag/infer_mag.py` imports the SAG
+loop from `inference/infer_affordgen.py`. TRPS instructions for the resulting
+masks are authored afterwards by the labeler VLM (section 1.3); MAG only
+produces the ORPS masks.
+
+**Extra dependency.** Grounding DINO is loaded through `transformers`
+(`AutoModelForZeroShotObjectDetection`, default
+`IDEA-Research/grounding-dino-base`). It is downloaded from the Hugging Face
+Hub on first use; pass a local directory to `--gd_model_id` for offline runs.
+MAG also needs `opencv-python-headless` and `torchvision` (already listed
+above).
+
+**Run it.** You can give a single image with one or more prompts:
+
+```bash
+python mag/infer_mag.py \
+    --ckpt runs/affordgen_lora/checkpoint-XXXX \
+    --sam3 models/sam3/sam3.pt \
+    --image scene.jpg \
+    --prompt "drawer of the nightstand" --prompt "handle of the nightstand" \
+    --routing paper \
+    --sam3_candidate_thresh 0.5 --tau 0.6 \
+    --box_thresh 0.25 --text_thresh 0.20 \
+    --match_metric containment --match_thresh 0.5 \
+    --dilate_kernel 51 --delta_min 0.0 --tau_iou 0.95 \
+    --max_steps 8 \
+    --out_dir runs/mag_demo --gpu 0
+```
+
+The values shown are the defaults, so the same run can be started with only
+`--ckpt`, `--sam3`, `--image`, `--prompt` and `--out_dir`; they are written out
+here because they are the parameters most worth adjusting (see **Main
+parameters** below).
+
+Or give a JSONL manifest. Each line has an `image_path` (relative to the
+manifest or absolute) and either `prompts` (a list of ORPS strings), `prompt`,
+or an A2A-Bench-style `part_list` (`object`, `part`, `affordance`,
+`instruction`; the prompt is built as `"<part> of the <object>"`):
+
+```json
+{"image_path": "images/scene_001.jpg", "prompts": ["lens of the glasses", "frame of the glasses"]}
+```
+
+```bash
+python mag/infer_mag.py --ckpt CKPT --sam3 models/sam3/sam3.pt \
+    --manifest scenes.jsonl --out_dir runs/mag_batch \
+    --tau 0.6 --box_thresh 0.25 --dilate_kernel 51 --max_steps 8 --gpu 0
+
+# or the wrapper, which exposes the main parameters as environment variables:
+CKPT=... MANIFEST=scenes.jsonl OUT_DIR=runs/mag_batch \
+    TAU=0.6 BOX_THRESH=0.25 DILATE_KERNEL=51 MAX_STEPS=8 \
+    bash mag/run_infer_mag.sh
+```
+
+Grounding DINO is queried with the object name parsed from `"<part> of the
+<object>"`. Use `--object_class` in single-image mode, or `object` in
+`part_list`, to set it explicitly.
+
+**Main parameters.** The paper fixes the click cap at eight clicks and does not
+list the other values. The defaults below are reasonable starting points for
+everyday indoor scenes. Run `python mag/infer_mag.py -h` for every option.
+
+| Flag (wrapper variable) | Default | What it controls | When to change it |
+|---|---|---|---|
+| `--routing` (`ROUTING`) | `paper` | `paper` (Alg. 1): SAM3 candidates and Grounding DINO boxes are always both computed and matched; unmatched boxes get SAG-from-scratch. `sam3_first`: Grounding DINO only when SAM3 returns nothing; low-score seeds are refined inside the tight box of the seed | `sam3_first` (with `--dilate_kernel 0`) is faster when SAM3 already finds every instance |
+| `--sam3_candidate_thresh` (`SAM3_CANDIDATE_THRESH`) | `0.5` | minimum SAM3 text score for a candidate mask | lower to recall more weak instances; raise if SAM3 fires on unrelated parts |
+| `--tau` (`TAU`) | `0.6` | candidates with score ≥ τ are accepted directly; the rest are refined by SAG | raise for more SAG refinement (slower, tighter masks); lower for speed |
+| `--box_thresh` / `--text_thresh` (`BOX_THRESH` / `TEXT_THRESH`) | `0.25` / `0.20` | Grounding DINO detection thresholds | lower if objects are missed; raise if spurious boxes start SAG-from-scratch runs |
+| `--match_metric`, `--match_thresh` (`MATCH_METRIC`, `MATCH_THRESH`) | `containment`, `0.5` | how a SAM3 candidate claims a Grounding DINO box | `iou` with `0.3` gives one box per mask |
+| `--dilate_kernel` (`DILATE_KERNEL`) | `51` | kernel `K` (pixels, applied `--dilate_iters 2` times) around the seed; pixels outside are grayed out. `0` grays out exactly at the seed edge | smaller keeps SAG closer to the seed; larger lets it grow beyond an under-segmented seed |
+| `--delta_min` (`DELTA_MIN`) | `0.0` | `Δ_min`: SAG stops before a click whose predicted gain (predicted next IoU minus the policy's current-IoU estimate) is below this | raise to stop earlier and keep more of the seed; a large negative value disables it |
+| `--tau_iou` (`TAU_IOU`) | `0.95` | `τ_iou`: SAG applies the click and stops once the predicted next IoU exceeds this | lower for fewer clicks |
+| `--max_steps` (`MAX_STEPS`) | `8` | click cap per SAG run (paper: eight clicks) | fewer for speed |
+| `--max_box_area_ratio` | `0.7` | drops boxes and SAM3 masks covering more of the image than this | lower for close-up scenes with one dominant object |
+| `--crop_margin` | `0.0` | relative margin added around each SAG crop | increase if parts touch the crop border |
+
+Points to be aware of:
+
+- **Box matching** (`--routing paper`). A SAM3 candidate claims the Grounding DINO box that
+  contains most of its bounding box (`--match_metric containment
+  --match_thresh 0.5`). Several parts may share one object box. A low-score
+  candidate without a matched box is refined in the extent of its dilated seed.
+- **SAG stopping.** No reference mask exists at annotation time, so SAG stops
+  on its own predictions, as in Alg. 1: before each click it stops if the
+  predicted gain is below `--delta_min`; after applying a click it stops if the
+  predicted next IoU exceeds `--tau_iou`; it applies at most `--max_steps`
+  clicks (it also stops if the policy repeats a click or its answer cannot be
+  parsed). The output is the mask after the last applied click, or the seed if
+  no click was applied. The seed is also passed to SAM3 as `mask_input` for the
+  first click (`--no_seed_mask_input` disables this).
+- **Whole-image fallback.** If neither SAM3 nor Grounding DINO finds anything,
+  SAG runs on the full image. Disable it with `--no_whole_image_fallback`.
+- **Routing.** The default `--routing sam3_first` calls Grounding DINO only
+  when SAM3 returns no candidate, and refines low-score seeds inside the tight
+  box of the seed mask, without box matching (the box-matching rule above then
+  does not apply). `--routing paper` always runs both SAM3 and Grounding DINO
+  and matches candidates to boxes, so boxes without a SAM3 candidate get a
+  SAG-from-scratch run; it is slower and is usually combined with
+  `--dilate_kernel 51`.
+
+**Outputs** (under `--out_dir`):
+
+```
+records.jsonl                                one record per (image, prompt)
+run_config.json                              resolved settings of the run
+<image_stem>/<prompt_slug>/instance_XX.png   binary mask per instance, scene resolution
+<image_stem>/<prompt_slug>/merged.png        union of the instance masks
+<image_stem>/<prompt_slug>/overlay.png       one colour per instance; tag A / R / S / W =
+                                             direct accept / SAG-refine / SAG-from-scratch /
+                                             whole-image fallback; matched box outlined
+```
+
+Each line of `records.jsonl` follows the grounding-record fields of the
+[A2A-Bench training pool](../A2A-Bench#download): `image_path`, `mask_path`
+(the merged mask), `instance_mask_paths`, `object_name`, `part_name`,
+`part_phrase` (the ORPS prompt), `affordance`, `tasks`, `source`
+(`A2A-AffordGen-MAG`) and `split`. Paths are relative to `--out_dir`.
+`affordance`, `tasks` and `split` are copied from a `part_list` manifest when
+present and are otherwise empty. An extra `mag` field records the routing for
+each instance: branch, SAM3 score, Grounding DINO box and score, crop box,
+clicks in scene coordinates, and the seed-versus-refine decision.
+
+> MAG masks are automatic proposals. SAM3 can fire on similar parts of other
+> objects (for example drawer handles of a bed when the prompt asks for a
+> nightstand), and SAG never abstains. In A2A-Bench, MAG output went through
+> human review (accept / correct / reject) before use. Review the masks before
+> using them as training or evaluation labels.
 
 ---
 
@@ -390,7 +551,8 @@ This pipeline builds on [SegAgent](https://github.com/aim-uofa/SegAgent)
 (CVPR 2025, BSD-2-Clause) for the human-like click-annotation formulation, uses
 [SAM3](https://github.com/facebookresearch/sam3) as the segmentation backend and
 [SimpleClick](https://github.com/uncbiag/SimpleClick) for the interactive
-`Clicker`, and trains with [ms-swift](https://github.com/modelscope/ms-swift).
+`Clicker`, uses [Grounding DINO](https://github.com/IDEA-Research/GroundingDINO)
+(through `transformers`) for object boxes in MAG, and trains with [ms-swift](https://github.com/modelscope/ms-swift).
 External affordance datasets imported via `data_from_other_work/` retain their
 own licenses; please cite and comply with each source.
 

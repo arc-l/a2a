@@ -24,5 +24,8 @@ conda run -n "$CONDA_ENV" --no-capture-output python infer_affordgen.py \
     --manifest "$MANIFEST" \
     --n_images ${N_IMAGES:-100} \
     --max_steps ${MAX_STEPS:-8} \
+    --stop_rule ${STOP_RULE:-predicted} \
+    --delta_min ${DELTA_MIN:-0.0} \
+    --tau_iou ${TAU_IOU:-0.95} \
     --stop_iou ${STOP_IOU:-0.97} \
     --gpu 0

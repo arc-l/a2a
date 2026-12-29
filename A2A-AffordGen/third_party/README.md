@@ -8,6 +8,7 @@ them as follows. They are gitignored so cloned code is never committed here.
 |---|---|---|
 | PyTorch · ms-swift · vLLM | `pip` (see [`../requirements.txt`](../requirements.txt) + README) | training / inference / labeler server |
 | **SimpleClick** | `git clone https://github.com/uncbiag/SimpleClick third_party/SimpleClick` (MIT) | `data_process/gen_object_crop_traj.py` — the `Clicker` used to derive click trajectories |
+| **Grounding DINO** | `transformers` (`AutoModelForZeroShotObjectDetection`); weights `IDEA-Research/grounding-dino-base` from the Hugging Face Hub (Apache-2.0) | `mag/infer_mag.py` — object boxes for multi-instance generation |
 | **sam3** (SAM3) | clone <https://github.com/facebookresearch/sam3>, then `pip install -e /path/to/sam3` | the frozen click→mask backend (`import sam3`); also needs the SAM3 checkpoint `models/sam3/sam3.pt` |
 
 ## SimpleClick

@@ -4,7 +4,7 @@
 #   - PyTorch          (match your CUDA; install from pytorch.org)
 #   - ms-swift         (training backend: `pip install ms-swift`)
 #   - vLLM             (labeler-VLM server: `pip install vllm`)
-#   - sam3             (the A2A-GroundingModel / SAM3-I package — provides `sam3.*`)
+#   - sam3             (upstream SAM3, facebookresearch/sam3 — provides `sam3.*`)
 #   - isegm            (SimpleClick) — clone into third_party/SimpleClick (see third_party/README.md)
 #
 # The exact frozen environment we used is pinned in env.full.txt.
