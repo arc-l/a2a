@@ -140,12 +140,12 @@ data/
 | Asset | What it is | Where to get it |
 |---|---|---|
 | **AffordGen annotator (LoRA)** | Our trained checkpoint — load with `inference/infer_affordgen.py` | [Google Drive](https://drive.google.com/drive/folders/1Sfw3K5qpygvPqQ-WrcuzXvrlYSLwtfef?usp=drive_link) |
-| **AffordGen training data** | 149,134 training records with RGB/overlay images | [Rutgers Box](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543); [extraction and path instructions](../A2A-Bench#download) |
+| **AffordGen training data** | 149,134 training records with RGB/overlay images | [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a); [extraction and path instructions](../A2A-Bench#download) |
 | **A2A-Bench training pool** | 43,179 grounding training records with images and masks; evaluation annotations pending | [Training release](../A2A-Bench#download) |
-| **A2A-GroundingModel weights** | Fine-tuned A2A-GroundingModel checkpoint | [Download and compatibility notes](../A2A-GroundingModel) |
+| **A2A-GroundingModel weights** | Fine-tuned A2A-GroundingModel checkpoint | [Hugging Face](https://huggingface.co/LitaoLiu/a2a); [usage notes](../A2A-GroundingModel) |
 | **Qwen3.5-9B**, **Qwen3-VL-32B-Instruct** | Base models | Their official model hubs |
 
-The Box release contains `A2A-AffordGen-train/train.jsonl` with `messages` and
+The training release contains `A2A-AffordGen-train/train.jsonl` with `messages` and
 `images` fields. Image paths are relative to the manifest directory and use the
 shared `../assets/` tree. Resolve these paths before handing records to a training
 tool that expects absolute paths. Only training records are included; validation

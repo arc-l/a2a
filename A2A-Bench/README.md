@@ -14,8 +14,8 @@ built with [A2A-AffordGen](../A2A-AffordGen)
 
 > **Status: training release available.** Download the grounding training pool
 > and AffordGen training records from
-> [Rutgers Box](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543).
-> Validation and test annotations remain pending. The current archive layout and
+> [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a) (mirror: [Rutgers Box](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543)).
+> The evaluation set will be released separately. The current archive layout and
 > JSONL schema are documented under [Download](#download); the historical
 > annotation/evaluation formats below are not the layout of this training release.
 
@@ -135,24 +135,25 @@ region against `gt_mask_path`, given `description` and the image.
 
 ## Download
 
-[Download training data from Rutgers Box (`data/train/`)](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543).
+[Download training data from Hugging Face (`LitaoLiu/a2a`, dataset)](https://huggingface.co/datasets/LitaoLiu/a2a)
+(mirror: [Rutgers Box `data/train/`](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543)).
 
 Download `A2A-Training-metadata.zip` and **all 15** files named
-`A2A-Training-assets-001-of-015.zip` through `A2A-Training-assets-015-of-015.zip`.
-Each ZIP is independently extractable; extract every ZIP into the same directory.
-The training folder also contains `README.txt`, `SHA256SUMS`, and
-`verify-downloads.ps1`. Model weights and their separate checksum manifest are in
-[the `model/` folder](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435640657467). The complete data-and-model download is
-approximately 37.4 GB; allow about 80 GB for download plus extraction.
+`A2A-Training-assets-001-of-015.zip` through `A2A-Training-assets-015-of-015.zip`
+(about 30 GB). Each ZIP is independently extractable; extract every ZIP into the
+same directory. The `train/` folder also contains `README.txt` and `SHA256SUMS`.
+Model weights are in the [model repository](https://huggingface.co/LitaoLiu/a2a). Allow about 65 GB for the
+training data download plus extraction.
 
 ```bash
-# Linux, from the folder containing all downloaded training ZIPs and SHA256SUMS
+hf download LitaoLiu/a2a --repo-type dataset --local-dir A2A-Bench
+cd A2A-Bench/train
 sha256sum -c SHA256SUMS
 mkdir -p extracted
 for archive in A2A-Training-*.zip; do unzip -oq "$archive" -d extracted; done
 ```
 
-For Windows PowerShell, see the downloaded `README.txt` and `verify-downloads.ps1`.
+On Windows, compare `Get-FileHash -Algorithm SHA256` output with `SHA256SUMS`.
 Individual asset SHA256 hashes are included in the metadata ZIP.
 
 ```text
@@ -187,8 +188,8 @@ AffordGen records contain `messages` and `images`, with the same relative-path
 convention. IoU values in AffordGen training messages are annotation-derived
 supervision, not an online ground-truth measurement interface.
 
-Only the existing training manifests and their referenced assets are included.
-Validation/test annotations and final evaluation packaging remain pending.
+Only the training manifests and their referenced assets are included. The
+evaluation set will be released separately.
 
 ## Loading
 
@@ -223,8 +224,8 @@ Please cite and comply with each image source.
 
 - [x] Package the existing training manifests, with recorded counts and shared assets.
 - [x] Replace internal asset paths with portable relative paths and verify all references.
-- [x] Publish training resources and checksum manifests on Rutgers Box.
-- [ ] Organize and publish validation/test annotations and document final split boundaries.
+- [x] Publish training resources and checksum manifests on Hugging Face (mirrored on Rutgers Box).
+- [ ] Publish the evaluation set and document final split boundaries.
 - [ ] Complete source-by-source attribution and licensing documentation.
 - [ ] Finalize the annotation license; this release does not relicense upstream images.
 

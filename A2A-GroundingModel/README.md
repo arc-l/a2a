@@ -63,22 +63,23 @@ from this directory.
 
 ## Weights
 
-[Download from the Rutgers Box `model/` folder](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435640657467).
-The folder includes `SHA256SUMS` and `verify-downloads.ps1` for verifying all
-model files.
+[Download from Hugging Face (`LitaoLiu/a2a`)](https://huggingface.co/LitaoLiu/a2a)
+(mirror: [Rutgers Box `model/`](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435640657467)).
+
+```bash
+hf download LitaoLiu/a2a --local-dir checkpoints
+```
 
 | File | Purpose |
 |---|---|
 | `A2A-GroundingModel.pt` | Model tensors and adapter metadata; 7,292,676,741 bytes |
 | `grounding_config.json` | Grounding export configuration |
-| `model_manifest.json` | Checkpoint and export metadata |
-| `MODELS_README.txt` | Model compatibility and dependency notes |
+| `SHA256SUMS` | File checksums |
 
 The checkpoint holds the model tensors and the adapter configuration; optimizer
 state is removed. Its metadata records `inst_stage=3` (Stage III) and `epoch=6`.
 
 ```bash
-mkdir -p checkpoints && mv /path/to/A2A-GroundingModel.pt checkpoints/
 sha256sum checkpoints/A2A-GroundingModel.pt
 # 3525a9163afe21b496add640614d05b1011e8cd5f5aff4d16a4b1a0fedc4936c
 ```

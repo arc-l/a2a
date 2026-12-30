@@ -15,11 +15,12 @@
 > ## 🚀 Code Release (in progress)
 >
 > **A2A-AffordGen** — our agent-assisted annotation pipeline — is now available in
-> [`A2A-AffordGen/`](./A2A-AffordGen). **Training data and model weights are available on
-> [Rutgers Box](https://rutgers.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p)**:
-> the grounding training pool, AffordGen training records, and **A2A-GroundingModel**.
-> A2A-Policy is released as training and evaluation code only. See the component cards
-> below for the exact scope of this release.
+> [`A2A-AffordGen/`](./A2A-AffordGen). **Training data and model weights are on Hugging Face**:
+> the grounding training pool and AffordGen training records
+> ([dataset](https://huggingface.co/datasets/LitaoLiu/a2a)), and **A2A-GroundingModel** ([model](https://huggingface.co/LitaoLiu/a2a)).
+> A2A-Policy is released as training and evaluation code only. The A2A-Bench evaluation
+> set will be released separately. See the component cards below for the exact scope of
+> this release.
 
 ---
 
@@ -49,20 +50,25 @@ real-time grounding model (**A2A-GroundingModel**) and a manipulation policy (**
 
 ## Downloads
 
-[Download training data and weights from Rutgers Box](https://rutgers.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p)
-(approximately 37.4 GB total).
+Training data and weights are hosted on Hugging Face (about 37.2 GB in total):
 
-- [Training data — `data/train/`](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543): all 16 training ZIPs and extraction instructions.
-- [Model weights — `model/`](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435640657467): A2A-GroundingModel weights, configuration, and notes.
+- [Training data — `LitaoLiu/a2a` (dataset)](https://huggingface.co/datasets/LitaoLiu/a2a): all 16 training ZIPs, `SHA256SUMS` and extraction instructions.
+- [Model weights — `LitaoLiu/a2a` (model)](https://huggingface.co/LitaoLiu/a2a): A2A-GroundingModel weights, configuration and `SHA256SUMS`.
 
-Each folder includes its own `SHA256SUMS` and `verify-downloads.ps1`; run checksum
-verification from the folder containing those downloaded files.
+```bash
+pip install -U huggingface_hub
+hf download LitaoLiu/a2a --repo-type dataset --local-dir A2A-Bench   # training data
+hf download LitaoLiu/a2a --local-dir checkpoints                     # A2A-GroundingModel
+cd A2A-Bench/train && sha256sum -c SHA256SUMS
+```
 
 | Artifact | Contents |
 |---|---|
-| `data/train/A2A-Training-assets-001-of-015.zip` through `015-of-015.zip`, plus `data/train/A2A-Training-metadata.zip` | 43,179 grounding training records and 149,134 AffordGen training records; 174,497 shared image/mask assets |
-| `model/A2A-GroundingModel.pt` | Fine-tuned grounding weights, with optimizer state removed |
-| `data/train/README.txt`, `model/MODELS_README.txt`, per-folder `SHA256SUMS` | Extraction instructions, model notes, and file checksums |
+| `train/A2A-Training-assets-001-of-015.zip` through `015-of-015.zip`, plus `train/A2A-Training-metadata.zip` (dataset repo) | 43,179 grounding training records and 149,134 AffordGen training records; 174,497 shared image/mask assets |
+| `A2A-GroundingModel.pt` (model repo) | Fine-tuned grounding weights, with optimizer state removed |
+| `train/README.txt`, `SHA256SUMS` in each repo | Extraction instructions and file checksums |
+
+The same files are mirrored on [Rutgers Box](https://rutgers.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p).
 
 Extract all 16 training ZIPs into the same directory; follow the
 [training-data instructions](./A2A-Bench#download) to resolve the shared asset paths.
