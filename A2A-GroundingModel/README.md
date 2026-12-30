@@ -67,7 +67,7 @@ from this directory.
 (mirror: [Rutgers Box `model/`](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435640657467)).
 
 ```bash
-hf download LitaoLiu/a2a --local-dir checkpoints
+hf download LitaoLiu/a2a A2A-GroundingModel.pt grounding_config.json SHA256SUMS --local-dir checkpoints
 ```
 
 | File | Purpose |

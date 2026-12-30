@@ -50,15 +50,15 @@ real-time grounding model (**A2A-GroundingModel**) and a manipulation policy (**
 
 ## Downloads
 
-Training data and weights are hosted on Hugging Face (about 37.2 GB in total):
+Training data and weights are hosted on Hugging Face (about 37.5 GB in total):
 
 - [Training data — `LitaoLiu/a2a` (dataset)](https://huggingface.co/datasets/LitaoLiu/a2a): all 16 training ZIPs, `SHA256SUMS` and extraction instructions.
-- [Model weights — `LitaoLiu/a2a` (model)](https://huggingface.co/LitaoLiu/a2a): A2A-GroundingModel weights, configuration and `SHA256SUMS`.
+- [Model weights — `LitaoLiu/a2a` (model)](https://huggingface.co/LitaoLiu/a2a): A2A-GroundingModel weights and configuration, the A2A-AffordGen LoRA adapter, and `SHA256SUMS`.
 
 ```bash
 pip install -U huggingface_hub
 hf download LitaoLiu/a2a --repo-type dataset --local-dir A2A-Bench   # training data
-hf download LitaoLiu/a2a --local-dir checkpoints                     # A2A-GroundingModel
+hf download LitaoLiu/a2a --local-dir checkpoints                     # A2A-GroundingModel and A2A-AffordGen LoRA
 cd A2A-Bench/train && sha256sum -c SHA256SUMS
 ```
 
@@ -66,9 +66,10 @@ cd A2A-Bench/train && sha256sum -c SHA256SUMS
 |---|---|
 | `train/A2A-Training-assets-001-of-015.zip` through `015-of-015.zip`, plus `train/A2A-Training-metadata.zip` (dataset repo) | 43,179 grounding training records and 149,134 AffordGen training records; 174,497 shared image/mask assets |
 | `A2A-GroundingModel.pt` (model repo) | Fine-tuned grounding weights, with optimizer state removed |
+| `A2A-AffordGen-LoRA/` (model repo) | LoRA adapter of the A2A-AffordGen click policy (base model Qwen3.5-9B) |
 | `train/README.txt`, `SHA256SUMS` in each repo | Extraction instructions and file checksums |
 
-The same files are mirrored on [Rutgers Box](https://rutgers.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p).
+The training data and A2A-GroundingModel weights are mirrored on [Rutgers Box](https://rutgers.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p).
 
 Extract all 16 training ZIPs into the same directory; follow the
 [training-data instructions](./A2A-Bench#download) to resolve the shared asset paths.

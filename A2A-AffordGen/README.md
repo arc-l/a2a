@@ -139,7 +139,7 @@ data/
 
 | Asset | What it is | Where to get it |
 |---|---|---|
-| **AffordGen annotator (LoRA)** | Our trained checkpoint — load with `inference/infer_affordgen.py` | [Google Drive](https://drive.google.com/drive/folders/1Sfw3K5qpygvPqQ-WrcuzXvrlYSLwtfef?usp=drive_link) |
+| **AffordGen annotator (LoRA)** | Our trained checkpoint — load with `inference/infer_affordgen.py` | [Hugging Face](https://huggingface.co/LitaoLiu/a2a/tree/main/A2A-AffordGen-LoRA) |
 | **AffordGen training data** | 149,134 training records with RGB/overlay images | [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a); [extraction and path instructions](../A2A-Bench#download) |
 | **A2A-Bench training pool** | 43,179 grounding training records with images and masks; evaluation annotations pending | [Training release](../A2A-Bench#download) |
 | **A2A-GroundingModel weights** | Fine-tuned A2A-GroundingModel checkpoint | [Hugging Face](https://huggingface.co/LitaoLiu/a2a); [usage notes](../A2A-GroundingModel) |
@@ -316,9 +316,16 @@ python train/plot_training_curve.py runs/affordgen_lora/<run>/logging.jsonl
 
 ### AffordGen annotator (agent + SAM3 click loop)
 
-> **Pretrained checkpoint:** download our LoRA annotator from
-> [Google Drive](https://drive.google.com/drive/folders/1Sfw3K5qpygvPqQ-WrcuzXvrlYSLwtfef?usp=drive_link)
-> and point `CKPT` at the extracted `checkpoint-*` directory.
+> **Pretrained checkpoint:** our LoRA annotator is on
+> [Hugging Face](https://huggingface.co/LitaoLiu/a2a/tree/main/A2A-AffordGen-LoRA).
+> Download it and set `CKPT=checkpoints/A2A-AffordGen-LoRA`:
+>
+> ```bash
+> hf download LitaoLiu/a2a --include "A2A-AffordGen-LoRA/*" --local-dir checkpoints
+> ```
+>
+> The base model `Qwen/Qwen3.5-9B` is fetched from the Hub on first use; edit
+> `base_model_name_or_path` in `adapter_config.json` to use a local copy.
 
 Runs the trained VLM and SAM3 over the manifest, applying up to `--max_steps`
 clicks per image (eight in the paper). By default (`--stop_rule predicted`) the
