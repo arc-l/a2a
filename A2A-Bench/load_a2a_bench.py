@@ -12,17 +12,21 @@ Released training layout (see README.md "Download"):
       A2A-Bench-training-pool/train.jsonl
       assets/
 
+Evaluation sets (`--split eval`):
+
+    <root>/
+      eval/{SAG,MAG,TRPS}/{manifest.jsonl, images/, masks/}
+
 Historical layouts, for the other split options:
 
     <root>/
       InstructPart/{data_all.json, images/, masks/}
-      eval/{val_manifest.jsonl, images/, gt_mask/}
       train/annotations.json
 
 Examples:
     python load_a2a_bench.py --root ./extracted/A2A-Training --split training-pool --stats
     python load_a2a_bench.py --root ./A2A-Bench-data --split instructpart --stats
-    python load_a2a_bench.py --root ./A2A-Bench-data --split eval --stats
+    python load_a2a_bench.py --root . --split eval --stats
 """
 
 import argparse
@@ -108,24 +112,23 @@ def resolve_mask(mask_dir: Path, rec: dict, part: dict):
     return candidates[0]  # default guess; may not exist until data is downloaded
 
 
-def load_eval_manifest(root: Path):
-    """Yield evaluation queries from eval/val_manifest.jsonl."""
-    man = root / "eval" / "val_manifest.jsonl"
-    img_dir = root / "eval"
-    with man.open() as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            rec = json.loads(line)
-            yield {
-                "image": img_dir / rec["image_path"],
-                "description": rec.get("description"),
-                "gt_mask": img_dir / rec["gt_mask_path"],
-                "gt_bbox": rec.get("gt_bbox"),
-                "height": rec.get("height"),
-                "width": rec.get("width"),
-            }
+def load_eval_sets(root: Path):
+    """Yield queries of the SAG, MAG and TRPS sets from eval/<set>/manifest.jsonl."""
+    for name in ("SAG", "MAG", "TRPS"):
+        base = root / "eval" / name
+        with (base / "manifest.jsonl").open() as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                yield {
+                    "set": name,
+                    "id": rec["id"],
+                    "image": base / rec["image_path"],
+                    "gt_mask": base / rec["mask_path"],
+                    "part_phrase": rec["part_phrase"],
+                    "query": rec["tasks"][0] if rec["tasks"] else rec["part_phrase"],
+                }
 
 
 def main():
@@ -138,11 +141,12 @@ def main():
     args = ap.parse_args()
 
     if args.split == "eval":
-        records = list(load_eval_manifest(args.root))
+        records = list(load_eval_sets(args.root))
         if args.stats:
-            print(f"[eval] {len(records)} part queries")
+            for name, n in Counter(r["set"] for r in records).items():
+                print(f"[eval] {name}: {n} queries")
         for r in records[: args.limit or 0]:
-            print(r["description"], "->", r["gt_mask"].name)
+            print(f"{r['id']}: {r['query']} -> {r['gt_mask'].name}")
         return
 
     records = list(load_training_pool(args.root) if args.split == "training-pool"

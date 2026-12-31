@@ -18,9 +18,9 @@
 > [`A2A-AffordGen/`](./A2A-AffordGen). **Training data and model weights are on Hugging Face**:
 > the grounding training pool and AffordGen training records
 > ([dataset](https://huggingface.co/datasets/LitaoLiu/a2a)), and **A2A-GroundingModel** ([model](https://huggingface.co/LitaoLiu/a2a)).
-> A2A-Policy is released as training and evaluation code only. The A2A-Bench evaluation
-> set will be released separately. See the component cards below for the exact scope of
-> this release.
+> The A2A-Bench evaluation sets (SAG, MAG and TRPS, 200 queries each) are in the same dataset
+> repository. A2A-Policy is released as training and evaluation code only. See the component
+> cards below for the exact scope of this release.
 
 ---
 
@@ -44,20 +44,20 @@ real-time grounding model (**A2A-GroundingModel**) and a manipulation policy (**
 | Component | Description | Link |
 |---|---|---|
 | **A2A-AffordGen** | Agent-assisted annotation pipeline | [Code](./A2A-AffordGen) |
-| **A2A-Bench** | Scene-level, task-conditioned, one-to-many affordance benchmark | [Training data](./A2A-Bench#download) |
+| **A2A-Bench** | Scene-level, task-conditioned, one-to-many affordance benchmark | [Training data](./A2A-Bench#download) · [Evaluation sets](./A2A-Bench#evaluation-sets) |
 | **A2A-GroundingModel** | Task-conditioned part grounding with adapters and text-conditioned visual prompts in frozen SAM3 | [Code and weights](./A2A-GroundingModel) |
 | **A2A-Policy** | Manipulation policy guided by affordance priors | [Code](./A2A-Policy) |
 
 ## Downloads
 
-Training data and weights are hosted on Hugging Face (about 37.5 GB in total):
+Training data, evaluation sets and weights are hosted on Hugging Face (about 37.5 GB in total):
 
-- [Training data — `LitaoLiu/a2a` (dataset)](https://huggingface.co/datasets/LitaoLiu/a2a): all 16 training ZIPs, `SHA256SUMS` and extraction instructions.
+- [Training data and evaluation sets — `LitaoLiu/a2a` (dataset)](https://huggingface.co/datasets/LitaoLiu/a2a): all 16 training ZIPs, the evaluation ZIP, `SHA256SUMS` and extraction instructions.
 - [Model weights — `LitaoLiu/a2a` (model)](https://huggingface.co/LitaoLiu/a2a): A2A-GroundingModel weights and configuration, the A2A-AffordGen LoRA adapter, and `SHA256SUMS`.
 
 ```bash
 pip install -U huggingface_hub
-hf download LitaoLiu/a2a --repo-type dataset --local-dir A2A-Bench   # training data
+hf download LitaoLiu/a2a --repo-type dataset --local-dir A2A-Bench   # training data and evaluation sets
 hf download LitaoLiu/a2a --local-dir checkpoints                     # A2A-GroundingModel and A2A-AffordGen LoRA
 cd A2A-Bench/train && sha256sum -c SHA256SUMS
 ```
@@ -65,6 +65,7 @@ cd A2A-Bench/train && sha256sum -c SHA256SUMS
 | Artifact | Contents |
 |---|---|
 | `train/A2A-Training-assets-001-of-015.zip` through `015-of-015.zip`, plus `train/A2A-Training-metadata.zip` (dataset repo) | 43,179 grounding training records and 149,134 AffordGen training records; 174,497 shared image/mask assets |
+| `eval/A2A-Bench-eval.zip` (dataset repo) | Evaluation sets SAG, MAG and TRPS: 200 queries each |
 | `A2A-GroundingModel.pt` (model repo) | Fine-tuned grounding weights, with optimizer state removed |
 | `A2A-AffordGen-LoRA/` (model repo) | LoRA adapter of the A2A-AffordGen click policy (base model Qwen3.5-9B) |
 | `train/README.txt`, `SHA256SUMS` in each repo | Extraction instructions and file checksums |

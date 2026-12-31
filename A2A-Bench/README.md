@@ -12,12 +12,12 @@ built with [A2A-AffordGen](../A2A-AffordGen)
 
 ---
 
-> **Status: training release available.** Download the grounding training pool
-> and AffordGen training records from
-> [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a) (mirror: [Rutgers Box](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543)).
-> The evaluation set will be released separately. The current archive layout and
-> JSONL schema are documented under [Download](#download); the historical
-> annotation/evaluation formats below are not the layout of this training release.
+> **Status: training data and evaluation sets available.** Download the grounding
+> training pool, AffordGen training records and evaluation sets from
+> [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a) (training data mirror: [Rutgers Box](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543)).
+> The archive layout and JSONL schema are documented under [Download](#download) and
+> [Evaluation sets](#evaluation-sets); the historical annotation format below is not
+> the layout of this release.
 
 A2A-Bench targets **task-conditioned part affordance grounding** in everyday,
 multi-object scenes. Unlike grasp-only or object-level affordance datasets, it
@@ -45,7 +45,7 @@ multiple source datasets, and its number of task phrasings varies by record.
 |---|---|---|
 | **Grounding training pool** | 43,179 records; 97,498 referenced images/masks, including available scene-instance masks | Released |
 | **AffordGen training records** | 149,134 records; 108,309 referenced RGB/overlay images | Released |
-| **Validation / test annotations** | Being organized separately | Pending |
+| **Evaluation sets** | SAG, MAG and TRPS: 200 queries each | Released |
 
 > The two training datasets share 31,310 assets; the archives contain 174,497
 > unique resources. These counts describe the released training manifests, not
@@ -55,9 +55,9 @@ multiple source datasets, and its number of task phrasings varies by record.
 
 ---
 
-## Historical annotation and evaluation formats
+## Historical annotation format
 
-The following layout describes the earlier annotation/evaluation tooling. For
+The following layout describes the earlier annotation tooling. For
 the released training ZIPs, use the [download layout](#download) and the
 `training-pool` loader option below.
 
@@ -67,16 +67,11 @@ A2A-Bench/
 │   ├── data_all.json          # list of records (schema below)
 │   ├── images/                # <image_path> RGB images
 │   └── masks/                 # per-part binary masks
-├── eval/
-│   ├── val_manifest.jsonl     # one part query per line (schema below)
-│   ├── images/
-│   └── gt_mask/
 └── train/
     └── annotations.json       # agent-annotated training records (same schema as data_all.json)
 ```
 
-The legacy `instructpart`, `train`, and `eval` loader options use this layout.
-Their evaluation annotations are not included in the current training download.
+The legacy `instructpart` and `train` loader options use this layout.
 
 ### Annotation schema (`data_all.json`, `train/annotations.json`)
 
@@ -111,25 +106,6 @@ A JSON list; each record is one image with a `part_list` of one or more parts:
   the **one-to-many** / multi-region cases.
 - The matching mask lives in `masks/` (see the per-record/per-part naming used
   by the reference loader).
-
-### Evaluation manifest (`val_manifest.jsonl`)
-
-One JSON object per line, one part query each:
-
-```json
-{
-  "image_name": "1009786005_..._o-faucet-handle.jpg",
-  "image_path": "images/1009786005_..._o-faucet-handle.jpg",
-  "description": "handle of the faucet",
-  "gt_mask_path": "gt_mask/.../handle_of_the_faucet.png",
-  "gt_bbox": "[1600.0, 371.0, 274.0, 190.0]",
-  "height": "1500", "width": "2000",
-  "source_file": "instructpart_testA_..._filter.json"
-}
-```
-
-Grounding models are scored with gIoU, cIoU, P@50 and P@50–95 of the predicted
-region against `gt_mask_path`, given `description` and the image.
 
 ---
 
@@ -188,8 +164,19 @@ AffordGen records contain `messages` and `images`, with the same relative-path
 convention. IoU values in AffordGen training messages are annotation-derived
 supervision, not an online ground-truth measurement interface.
 
-Only the training manifests and their referenced assets are included. The
-evaluation set will be released separately.
+The training archives contain only the training manifests and their referenced assets.
+
+## Evaluation sets
+
+Our test sets: SAG, MAG and TRPS, with 200 queries each. From the repository root:
+
+```bash
+hf download LitaoLiu/a2a --repo-type dataset --include "eval/*" --local-dir A2A-Bench
+cd A2A-Bench/eval && sha256sum -c SHA256SUMS && cd ..
+unzip -oq eval/A2A-Bench-eval.zip          # creates eval/SAG, eval/MAG, eval/TRPS
+```
+
+The file format and evaluation commands are in `eval/README.md` inside the ZIP.
 
 ## Loading
 
@@ -197,6 +184,7 @@ A dependency-light reference loader is provided:
 
 ```bash
 python load_a2a_bench.py --root ./extracted/A2A-Training --split training-pool --stats
+python load_a2a_bench.py --root . --split eval --stats          # SAG, MAG and TRPS
 ```
 
 See [`load_a2a_bench.py`](./load_a2a_bench.py) for iterating the released grounding
@@ -225,7 +213,8 @@ Please cite and comply with each image source.
 - [x] Package the existing training manifests, with recorded counts and shared assets.
 - [x] Replace internal asset paths with portable relative paths and verify all references.
 - [x] Publish training resources and checksum manifests on Hugging Face (mirrored on Rutgers Box).
-- [ ] Publish the evaluation set and document final split boundaries.
+- [x] Publish the evaluation sets.
+- [ ] Document final split boundaries.
 - [ ] Complete source-by-source attribution and licensing documentation.
 - [ ] Finalize the annotation license; this release does not relicense upstream images.
 
