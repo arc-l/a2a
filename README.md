@@ -4,8 +4,8 @@
 <p align="center">
   <a href="https://arc-l.github.io/a2a/"><img src="https://img.shields.io/badge/Project-Page-1e3a8a"></a>
   <img src="https://img.shields.io/badge/Code-Partial%20Release-f97316">
+  <a href="https://ieeexplore.ieee.org/document/11849530"><img src="https://img.shields.io/badge/Paper-IEEE%20RA--L-16a34a"></a>
   <a href="https://arxiv.org/abs/2606.04172"><img src="https://img.shields.io/badge/arXiv-2606.04172-b31b1b"></a>
-  <a href="https://doi.org/10.1109/LRA.2026.3764850"><img src="https://img.shields.io/badge/RA--L-Accepted-16a34a"></a>
 </p>
 
 <p align="center">🎉 Accepted to <a href="https://doi.org/10.1109/LRA.2026.3764850"><b>IEEE Robotics and Automation Letters (RA-L)</b></a>! Will be presented at <b>ICRA 2027</b>.</p>
