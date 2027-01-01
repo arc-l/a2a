@@ -344,4 +344,7 @@ and `--replan_every` (default 8; `--chunk_steps` on the robot client).
   differ slightly from the stored training masks, because the grounding model
   runs in bfloat16. Occasionally a different top-1 instance is selected.
 
+## License
+
+Code in this directory is released under the [MIT License](../LICENSE).
 Upstream models and datasets retain their original terms.

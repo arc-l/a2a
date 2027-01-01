@@ -18,6 +18,10 @@ SAM3-I (pinned commit, see ``third_party/README.md``) is installed as the
    multi-scale FPN features, the instruction features and the instance
    predictions of a batch of frames (used by A2A-Implicit).
 
+``A2ASegmentationHead`` and the trunk and grounding forward passes override methods of
+SAM3 / SAM3-I and are adapted from their code (Copyright (c) Meta Platforms, Inc. and
+affiliates; SAM License, https://github.com/facebookresearch/sam3/blob/main/LICENSE).
+
 Everything else (O-/bridge/T-adapters in the text encoder, fusion encoder,
 decoder and mask predictor, the stage logic, losses and trainer) is SAM3-I code
 used unchanged.

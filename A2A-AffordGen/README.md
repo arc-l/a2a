@@ -141,15 +141,15 @@ data/
 |---|---|---|
 | **AffordGen annotator (LoRA)** | Our trained checkpoint — load with `inference/infer_affordgen.py` | [Hugging Face](https://huggingface.co/LitaoLiu/a2a/tree/main/A2A-AffordGen-LoRA) |
 | **AffordGen training data** | 149,134 training records with RGB/overlay images | [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a); [extraction and path instructions](../A2A-Bench#download) |
-| **A2A-Bench training pool** | 43,179 grounding training records with images and masks; evaluation annotations pending | [Training release](../A2A-Bench#download) |
+| **A2A-Bench training pool** | 43,179 grounding training records with images and masks | [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a); [instructions](../A2A-Bench#download) |
+| **A2A-Bench evaluation sets** | SAG, MAG and TRPS: 200 queries each | [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a); [instructions](../A2A-Bench#evaluation-sets) |
 | **A2A-GroundingModel weights** | Fine-tuned A2A-GroundingModel checkpoint | [Hugging Face](https://huggingface.co/LitaoLiu/a2a); [usage notes](../A2A-GroundingModel) |
 | **Qwen3.5-9B**, **Qwen3-VL-32B-Instruct** | Base models | Their official model hubs |
 
 The training release contains `A2A-AffordGen-train/train.jsonl` with `messages` and
 `images` fields. Image paths are relative to the manifest directory and use the
 shared `../assets/` tree. Resolve these paths before handing records to a training
-tool that expects absolute paths. Only training records are included; validation
-and test annotations are not part of this download.
+tool that expects absolute paths. The evaluation sets are a separate download.
 
 ---
 
@@ -572,6 +572,10 @@ own licenses; please cite and comply with each source.
              Du, Haoran and Yuan, Enze and Yuan, Zilin and Feng, Ruiding and Liu, Michael and
              Zhang, Qi and Yu, Jingjin},
   journal = {IEEE Robotics and Automation Letters},
-  year    = {2026}
+  volume  = {12},
+  number  = {2},
+  pages   = {2521--2528},
+  year    = {2027},
+  doi     = {10.1109/LRA.2026.3764850}
 }
 ```

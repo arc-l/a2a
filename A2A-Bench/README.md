@@ -14,7 +14,7 @@ built with [A2A-AffordGen](../A2A-AffordGen)
 
 > **Status: training data and evaluation sets available.** Download the grounding
 > training pool, AffordGen training records and evaluation sets from
-> [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a) (training data mirror: [Rutgers Box](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543)).
+> [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a).
 > The archive layout and JSONL schema are documented under [Download](#download) and
 > [Evaluation sets](#evaluation-sets); the historical annotation format below is not
 > the layout of this release.
@@ -47,8 +47,8 @@ multiple source datasets, and its number of task phrasings varies by record.
 | **AffordGen training records** | 149,134 records; 108,309 referenced RGB/overlay images | Released |
 | **Evaluation sets** | SAG, MAG and TRPS: 200 queries each | Released |
 
-> The two training datasets share 31,310 assets; the archives contain 174,497
-> unique resources. These counts describe the released training manifests, not
+> The two training datasets share 31,310 assets and use 174,497
+> unique resources in total. These counts describe the released training manifests, not
 > a finalized evaluation benchmark. Existing source splits are retained; source
 > train/validation image overlap has not been redefined, and image-level
 > disjointness is not certified.
@@ -111,15 +111,14 @@ A JSON list; each record is one image with a `part_list` of one or more parts:
 
 ## Download
 
-[Download training data from Hugging Face (`LitaoLiu/a2a`, dataset)](https://huggingface.co/datasets/LitaoLiu/a2a)
-(mirror: [Rutgers Box `data/train/`](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435641893543)).
+[Download training data from Hugging Face (`LitaoLiu/a2a`, dataset)](https://huggingface.co/datasets/LitaoLiu/a2a).
 
-Download `A2A-Training-metadata.zip` and **all 15** files named
-`A2A-Training-assets-001-of-015.zip` through `A2A-Training-assets-015-of-015.zip`
-(about 30 GB). Each ZIP is independently extractable; extract every ZIP into the
+Download `A2A-Training-metadata.zip` and **all 8** files named
+`A2A-Training-assets-001-of-008.zip` through `A2A-Training-assets-008-of-008.zip`
+(about 15 GB). Each ZIP is independently extractable; extract every ZIP into the
 same directory. The `train/` folder also contains `README.txt` and `SHA256SUMS`.
-Model weights are in the [model repository](https://huggingface.co/LitaoLiu/a2a). Allow about 65 GB for the
-training data download plus extraction.
+Model weights are in the [model repository](https://huggingface.co/LitaoLiu/a2a). Allow about 50 GB for the
+training data, including the files added in the [next step](#add-the-objects365-and-egoobjects-images).
 
 ```bash
 hf download LitaoLiu/a2a --repo-type dataset --local-dir A2A-Bench
@@ -130,7 +129,7 @@ for archive in A2A-Training-*.zip; do unzip -oq "$archive" -d extracted; done
 ```
 
 On Windows, compare `Get-FileHash -Algorithm SHA256` output with `SHA256SUMS`.
-Individual asset SHA256 hashes are included in the metadata ZIP.
+SHA256 hashes of the archived files are included in the metadata ZIP.
 
 ```text
 extracted/A2A-Training/
@@ -145,6 +144,7 @@ extracted/A2A-Training/
 │   ├── dataset_info.json
 │   └── README.txt
 ├── assets/                       # resources shared by both training datasets
+├── rebuild/                      # annotations read by fetch_images.py
 └── asset-integrity.jsonl          # paths relative to A2A-Training/
 ```
 
@@ -166,6 +166,36 @@ supervision, not an online ground-truth measurement interface.
 
 The training archives contain only the training manifests and their referenced assets.
 
+### Add the Objects365 and EgoObjects images
+
+The terms of Objects365 and EgoObjects do not allow us to redistribute their images, so for
+these two datasets the archives contain our annotations only. [`fetch_images.py`](./fetch_images.py) downloads the images from
+their original sources, checks them, and rebuilds the files we made from them (object crops and
+click overlays). From the repository root:
+
+```bash
+pip install numpy pillow pycocotools
+# evaluation sets
+python A2A-Bench/fetch_images.py --root A2A-Bench/eval --accept-terms --egoobjects EgoObjectsV1_images.zip
+# training data
+python A2A-Bench/fetch_images.py --root A2A-Bench/train/extracted/A2A-Training --accept-terms --egoobjects EgoObjectsV1_images.zip
+```
+
+- **Objects365:** fully automatic. Only the images we use are read from the original archives:
+  about 3 GB of traffic for the training data, less than 0.5 GB for the evaluation sets.
+- **EgoObjects:** first accept the license on
+  [Meta's download page](https://ai.meta.com/datasets/egoobjects-downloads/) and get
+  `EgoObjectsV1_images.zip` (about 40 GB). The matching part masks are read from the public RAGNet
+  release. Without `--egoobjects`, the script adds Objects365 only, which is all MAG and TRPS need.
+- Run it again to continue after an interruption; `--check` lists what is still missing.
+- Images, masks and EgoObjects overlays are restored exactly. About 1,000 Objects365 crops and the
+  5,500 overlays drawn on them differ from ours by small JPEG differences (about 1 gray level of 255).
+
+| | In our archives | Added by the script |
+|---|---|---|
+| Training assets | 89,579 | 84,918 |
+| Evaluation images | 101 | 499 |
+
 ## Evaluation sets
 
 Our test sets: SAG, MAG and TRPS, with 200 queries each. From the repository root:
@@ -176,6 +206,7 @@ cd A2A-Bench/eval && sha256sum -c SHA256SUMS && cd ..
 unzip -oq eval/A2A-Bench-eval.zip          # creates eval/SAG, eval/MAG, eval/TRPS
 ```
 
+Then [add the Objects365 and EgoObjects images](#add-the-objects365-and-egoobjects-images).
 The file format and evaluation commands are in `eval/README.md` inside the ZIP.
 
 ## Loading
@@ -193,18 +224,34 @@ formats documented above.
 
 ---
 
-## Image sources & licensing
+## Data sources and licensing
 
-A2A-Bench annotations (part labels, masks, instructions) are an original
-contribution of this work. The underlying **images are sourced from existing
-datasets** and retain their original licenses:
+The grounding training pool builds on six public datasets and on our own annotation
+of Objects365 scenes. For the records from public datasets, the **images and masks come
+from those datasets**; we filtered them, unified the mask format, and added part phrases
+and task instructions with the help of Qwen3-VL-32B-Instruct.
 
-- **Flickr** photos (filenames are Flickr photo IDs) — per-image Creative
-  Commons licenses.
-- **Objects365** and **COCO / RefCOCO**-derived images — under their respective
-  dataset licenses.
+| Source | Records | Images and masks | Terms |
+|---|---|---|---|
+| [EgoObjects](https://github.com/facebookresearch/EgoObjects) | 12,475 | not included; added by `fetch_images.py` | [EgoObjects Dataset License Agreement](https://ai.meta.com/datasets/egoobjects-dataset/) |
+| [Open X-Embodiment](https://github.com/google-deepmind/open_x_embodiment) (Bridge, RT-1) | 11,185 | via RAGNet | CC BY 4.0; see each sub-dataset |
+| [HANDAL](https://github.com/NVlabs/HANDAL) | 8,367 | via RAGNet | CC BY-NC-SA 4.0 |
+| [InstructPart](https://github.com/zifuwan/InstructPart) | 2,373 | InstructPart | see its repository; Flickr and AGD20K images keep their licenses |
+| [GraspNet-1Billion](https://graspnet.net/) | 1,827 | via RAGNet | CC BY-NC-SA 4.0 |
+| [3DOI](https://jasonqsy.github.io/3DOI/) | 1,005 | via RAGNet | see its project page; EPIC-KITCHENS and Omnidata images keep their licenses |
+| [Objects365](https://www.objects365.org/) | 5,947 | masks annotated by us; images added by `fetch_images.py` | [Objects365 terms](https://www.objects365.org/download.html) (academic use) |
 
-Please cite and comply with each image source.
+"via RAGNet" means the copy distributed with [RAGNet](https://github.com/wudongming97/AffordanceNet).
+Images and masks from these datasets, and material derived from them, keep the original
+terms wherever they appear in this release. Several of them allow non-commercial use only.
+Our own contributions (part phrases, task instructions and the masks we annotated) are
+released under **CC BY 4.0**.
+
+If you use this data, please also cite the datasets it builds on:
+[RAGNet](https://arxiv.org/abs/2507.23734), [InstructPart](https://arxiv.org/abs/2505.18291),
+[HANDAL](https://arxiv.org/abs/2308.01477), [EgoObjects](https://arxiv.org/abs/2309.08816),
+[Open X-Embodiment](https://arxiv.org/abs/2310.08864), [3DOI](https://arxiv.org/abs/2305.09664),
+[GraspNet-1Billion](https://graspnet.net/) and [Objects365](https://www.objects365.org/).
 
 ---
 
@@ -212,11 +259,11 @@ Please cite and comply with each image source.
 
 - [x] Package the existing training manifests, with recorded counts and shared assets.
 - [x] Replace internal asset paths with portable relative paths and verify all references.
-- [x] Publish training resources and checksum manifests on Hugging Face (mirrored on Rutgers Box).
+- [x] Publish training resources and checksum manifests on Hugging Face.
 - [x] Publish the evaluation sets.
 - [ ] Document final split boundaries.
 - [ ] Complete source-by-source attribution and licensing documentation.
-- [ ] Finalize the annotation license; this release does not relicense upstream images.
+- [x] License of our own annotations: CC BY 4.0; upstream images and masks are not relicensed.
 
 ---
 
@@ -229,6 +276,10 @@ Please cite and comply with each image source.
              Du, Haoran and Yuan, Enze and Yuan, Zilin and Feng, Ruiding and Liu, Michael and
              Zhang, Qi and Yu, Jingjin},
   journal = {IEEE Robotics and Automation Letters},
-  year    = {2026}
+  volume  = {12},
+  number  = {2},
+  pages   = {2521--2528},
+  year    = {2027},
+  doi     = {10.1109/LRA.2026.3764850}
 }
 ```

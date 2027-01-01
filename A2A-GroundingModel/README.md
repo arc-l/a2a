@@ -313,7 +313,10 @@ Other caveats:
 
 ## License
 
-Code in this directory is released with the A2A repository. SAM3-I, SAM3 and
+Code in this directory is released under the [MIT License](../LICENSE), except the parts of
+`a2a_grounding/model.py` adapted from SAM3, which stay under the SAM License. The released
+`A2A-GroundingModel.pt` contains SAM3 weights and is distributed under the
+[SAM License](https://github.com/facebookresearch/sam3/blob/main/LICENSE). SAM3-I, SAM3 and
 the SAM3 weights keep their original terms (see
 [`third_party/README.md`](third_party/README.md)); third-party datasets in the
 training pool keep theirs.
