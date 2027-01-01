@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Source+Serif+4:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/css/style.css">
+  <link rel="stylesheet" href="static/css/style.css?v=2">
 </head>
 <body class="paper-grid">
 
@@ -28,6 +28,7 @@
         <li><a href="#abstract">Abstract</a></li>
         <li><a href="#contributions">Contributions</a></li>
         <li><a href="#method">Method</a></li>
+        <li><a href="#demo">Demo</a></li>
         <li><a href="#results">Results</a></li>
         <li><a href="#bibtex">BibTeX</a></li>
         <li><a href="https://github.com/arc-l/a2a" class="nav-cta">Code</a></li>
@@ -191,6 +192,36 @@
           <figcaption>Annotating multiple masks from scratch in a multi-object scene.</figcaption>
         </figure>
       </div>
+
+      <div class="demo" id="annotator" role="region" aria-labelledby="annotator-title">
+        <h3 class="demo-title" id="annotator-title">Try it: tune the annotator</h3>
+        <p class="demo-lead">Choose a part and a mode, then press Play to follow the agent click by click. Drag the sliders to see how each parameter changes the label.</p>
+        <div class="demo-scenes" role="group" aria-label="Examples"></div>
+        <div class="demo-chips demo-modes" role="group" aria-label="Modes"></div>
+        <div class="demo-body">
+          <div class="demo-view">
+            <canvas width="640" height="480" role="img" aria-label="Scene with the annotated part"></canvas>
+            <div class="demo-player">
+              <button type="button" class="demo-btn demo-play">Play</button>
+              <input type="range" class="demo-step" min="0" max="0" step="1" value="0" aria-label="Click number">
+              <span class="demo-step-text"></span>
+            </div>
+            <p class="demo-status" aria-live="polite">Loading the demo&hellip;</p>
+            <p class="demo-credit"></p>
+            <ul class="demo-instances"></ul>
+            <p class="demo-legend"><span class="dot pos"></span>positive click <span class="dot neg"></span>negative click <span class="box"></span>region the agent sees</p>
+          </div>
+          <div class="demo-side">
+            <div class="demo-controls"></div>
+            <div class="demo-actions">
+              <button type="button" class="demo-btn demo-reset">Reset to defaults</button>
+              <button type="button" class="demo-btn demo-copy">Copy link to this view</button>
+            </div>
+            <p class="demo-note">Selected photos, credited below each picture. Every click and mask was recorded in advance from A2A-AffordGen. The sliders replay the released decision rules in your browser, so no model runs on this page.</p>
+          </div>
+        </div>
+        <noscript><p class="demo-note">This demo needs JavaScript.</p></noscript>
+      </div>
     </div>
   </section>
 
@@ -226,6 +257,26 @@
           </video>
           <figcaption>&ldquo;Sit on the chair&rdquo;</figcaption>
         </figure>
+      </div>
+
+      <div class="demo" id="demo" role="region" aria-labelledby="demo-title">
+        <h3 class="demo-title" id="demo-title">Try it: change the instruction</h3>
+        <p class="demo-lead">Choose a scene and an instruction. The highlighted regions show where A2A-GroundingModel would act.</p>
+        <div class="demo-scenes" role="group" aria-label="Scenes"></div>
+        <div class="demo-chips" role="group" aria-label="Instructions"></div>
+        <div class="demo-body">
+          <div class="demo-view">
+            <canvas width="640" height="480" role="img" aria-label="Scene with highlighted regions"></canvas>
+            <p class="demo-status" aria-live="polite">Loading the demo&hellip;</p>
+            <p class="demo-credit"></p>
+          </div>
+          <div class="demo-side">
+            <div class="demo-controls"></div>
+            <div class="demo-actions"><button type="button" class="demo-btn demo-copy">Copy link to this view</button></div>
+            <p class="demo-note">Selected photos, credited below each picture. The predictions were recorded in advance and are shown unedited, so no model runs on this page.</p>
+          </div>
+        </div>
+        <noscript><p class="demo-note">This demo needs JavaScript.</p></noscript>
       </div>
     </div>
   </section>
@@ -334,5 +385,6 @@
     </div>
   </footer>
 
+  <script src="static/js/demo.js?v=1" defer></script>
 </body>
 </html>
