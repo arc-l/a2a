@@ -63,7 +63,7 @@ cd A2A-Bench/train && sha256sum -c SHA256SUMS
 
 | Artifact | Contents |
 |---|---|
-| `train/A2A-Training-assets-001-of-008.zip` through `008-of-008.zip`, plus `train/A2A-Training-metadata.zip` (dataset repo) | 43,179 grounding training records and 149,134 AffordGen training records; 174,497 shared image/mask assets |
+| `train/A2A-Training-assets-001-of-008.zip` through `008-of-008.zip`, plus `train/A2A-Training-metadata.zip` (dataset repo) | 43,041 grounding training records and 148,294 AffordGen training records; 173,324 shared image/mask assets |
 | `eval/A2A-Bench-eval.zip` (dataset repo) | Evaluation sets SAG, MAG and TRPS: 200 queries each |
 | `A2A-GroundingModel.pt` (model repo) | Fine-tuned grounding weights, with optimizer state removed |
 | `A2A-AffordGen-LoRA/` (model repo) | LoRA adapter of the A2A-AffordGen click policy (base model Qwen3.5-9B) |

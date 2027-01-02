@@ -140,8 +140,8 @@ data/
 | Asset | What it is | Where to get it |
 |---|---|---|
 | **AffordGen annotator (LoRA)** | Our trained checkpoint — load with `inference/infer_affordgen.py` | [Hugging Face](https://huggingface.co/LitaoLiu/a2a/tree/main/A2A-AffordGen-LoRA) |
-| **AffordGen training data** | 149,134 training records with RGB/overlay images | [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a); [extraction and path instructions](../A2A-Bench#download) |
-| **A2A-Bench training pool** | 43,179 grounding training records with images and masks | [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a); [instructions](../A2A-Bench#download) |
+| **AffordGen training data** | 148,294 training records with RGB/overlay images | [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a); [extraction and path instructions](../A2A-Bench#download) |
+| **A2A-Bench training pool** | 43,041 grounding training records with images and masks | [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a); [instructions](../A2A-Bench#download) |
 | **A2A-Bench evaluation sets** | SAG, MAG and TRPS: 200 queries each | [Hugging Face](https://huggingface.co/datasets/LitaoLiu/a2a); [instructions](../A2A-Bench#evaluation-sets) |
 | **A2A-GroundingModel weights** | Fine-tuned A2A-GroundingModel checkpoint | [Hugging Face](https://huggingface.co/LitaoLiu/a2a); [usage notes](../A2A-GroundingModel) |
 | **Qwen3.5-9B**, **Qwen3-VL-32B-Instruct** | Base models | Their official model hubs |

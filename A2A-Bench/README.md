@@ -43,11 +43,11 @@ multiple source datasets, and its number of task phrasings varies by record.
 
 | Split | Content | Size |
 |---|---|---|
-| **Grounding training pool** | 43,179 records; 97,498 referenced images/masks, including available scene-instance masks | Released |
-| **AffordGen training records** | 149,134 records; 108,309 referenced RGB/overlay images | Released |
+| **Grounding training pool** | 43,041 records; 96,961 referenced images/masks, including available scene-instance masks | Released |
+| **AffordGen training records** | 148,294 records; 107,627 referenced RGB/overlay images | Released |
 | **Evaluation sets** | SAG, MAG and TRPS: 200 queries each | Released |
 
-> The two training datasets share 31,310 assets and use 174,497
+> The two training datasets share 31,264 assets and use 173,324
 > unique resources in total. These counts describe the released training manifests, not
 > a finalized evaluation benchmark. Existing source splits are retained; source
 > train/validation image overlap has not been redefined, and image-level
@@ -193,7 +193,7 @@ python A2A-Bench/fetch_images.py --root A2A-Bench/train/extracted/A2A-Training -
 
 | | In our archives | Added by the script |
 |---|---|---|
-| Training assets | 89,579 | 84,918 |
+| Training assets | 89,004 | 84,320 |
 | Evaluation images | 101 | 499 |
 
 ## Evaluation sets
@@ -233,13 +233,13 @@ and task instructions with the help of Qwen3-VL-32B-Instruct.
 
 | Source | Records | Images and masks | Terms |
 |---|---|---|---|
-| [EgoObjects](https://github.com/facebookresearch/EgoObjects) | 12,475 | not included; added by `fetch_images.py` | [EgoObjects Dataset License Agreement](https://ai.meta.com/datasets/egoobjects-dataset/) |
-| [Open X-Embodiment](https://github.com/google-deepmind/open_x_embodiment) (Bridge, RT-1) | 11,185 | via RAGNet | CC BY 4.0; see each sub-dataset |
+| [EgoObjects](https://github.com/facebookresearch/EgoObjects) | 12,459 | not included; added by `fetch_images.py` | [EgoObjects Dataset License Agreement](https://ai.meta.com/datasets/egoobjects-dataset/) |
+| [Open X-Embodiment](https://github.com/google-deepmind/open_x_embodiment) (Bridge, RT-1) | 11,182 | via RAGNet | CC BY 4.0; see each sub-dataset |
 | [HANDAL](https://github.com/NVlabs/HANDAL) | 8,367 | via RAGNet | CC BY-NC-SA 4.0 |
-| [InstructPart](https://github.com/zifuwan/InstructPart) | 2,373 | InstructPart | see its repository; Flickr and AGD20K images keep their licenses |
+| [InstructPart](https://github.com/zifuwan/InstructPart) | 2,340 | InstructPart | see its repository; Flickr and AGD20K images keep their licenses |
 | [GraspNet-1Billion](https://graspnet.net/) | 1,827 | via RAGNet | CC BY-NC-SA 4.0 |
 | [3DOI](https://jasonqsy.github.io/3DOI/) | 1,005 | via RAGNet | see its project page; EPIC-KITCHENS and Omnidata images keep their licenses |
-| [Objects365](https://www.objects365.org/) | 5,947 | masks annotated by us; images added by `fetch_images.py` | [Objects365 terms](https://www.objects365.org/download.html) (academic use) |
+| [Objects365](https://www.objects365.org/) | 5,861 | masks annotated by us; images added by `fetch_images.py` | [Objects365 terms](https://www.objects365.org/download.html) (academic use) |
 
 "via RAGNet" means the copy distributed with [RAGNet](https://github.com/wudongming97/AffordanceNet).
 Images and masks from these datasets, and material derived from them, keep the original
