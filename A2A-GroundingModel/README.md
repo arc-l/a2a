@@ -63,8 +63,7 @@ from this directory.
 
 ## Weights
 
-[Download from Hugging Face (`LitaoLiu/a2a`)](https://huggingface.co/LitaoLiu/a2a)
-(mirror: [Rutgers Box `model/`](https://rutgers.app.box.com/s/inc77v41aehwfdyp6utwmxpmhrwo1j2p/folder/435640657467)).
+[Download from Hugging Face (`LitaoLiu/a2a`)](https://huggingface.co/LitaoLiu/a2a).
 
 ```bash
 hf download LitaoLiu/a2a A2A-GroundingModel.pt grounding_config.json SHA256SUMS --local-dir checkpoints
