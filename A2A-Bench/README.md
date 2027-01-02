@@ -261,8 +261,7 @@ If you use this data, please also cite the datasets it builds on:
 - [x] Replace internal asset paths with portable relative paths and verify all references.
 - [x] Publish training resources and checksum manifests on Hugging Face.
 - [x] Publish the evaluation sets.
-- [ ] Document final split boundaries.
-- [ ] Complete source-by-source attribution and licensing documentation.
+- [x] Complete source-by-source attribution and licensing documentation.
 - [x] License of our own annotations: CC BY 4.0; upstream images and masks are not relicensed.
 
 ---
